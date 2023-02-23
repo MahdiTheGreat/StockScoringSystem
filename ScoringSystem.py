@@ -11,6 +11,9 @@ from fcmeans import FCM
 from yfinance import download
 from backtesting import Backtest
 from backtesting import Strategy
+from sklearn import linear_model
+# from backtesting.test import GOOG
+
 
 warnings.filterwarnings('ignore', 'No knee/elbow found', )
 
@@ -101,68 +104,95 @@ def indicator_value(pricedata,sars,sar_strength_dict):
     value = 0
     crossed_sars = crossed_sars_detector(sars, close=pricedata.iloc[-1]['Close'], open=pricedata.iloc[-1]['Open'])
     if crossed_sars:
+        print()
         for sar in crossed_sars:
             temp=half_gaussian_membership(get_change(pricedata.iloc[-1]['Close'], sar),mean,std,uptrend)*sar_strength_dict[sar]
             value+=temp
-    else:
-     if uptrend:
-         candidates=list(filter(lambda sar: sar < pricedata.iloc[-1]['Open'], sars))
-         if candidates:
-          nearest_sar_open = find_nearest(candidates, pricedata.iloc[-1]['Open'])
-          temp=gaussmf(get_change(pricedata.iloc[-1]['Close'], nearest_sar_open), 0, std)*sar_strength_dict[nearest_sar_open]
-          value += temp
-     if not uptrend:
-        candidates=list(filter(lambda sar: sar>pricedata.iloc[-1]['Close'], sars))
-        if candidates:
-         nearest_sar_close = find_nearest(candidates,pricedata.iloc[-1]['Close'])
-         temp=gaussmf(get_change(pricedata.iloc[-1]['Close'], nearest_sar_close), 0, std)*sar_strength_dict[nearest_sar_close]
-         value +=temp
-
     candidates = list(filter(lambda sar: sar < pricedata.iloc[-1]['Close'], sars))
-    stop_loss = find_nearest(candidates, pricedata.iloc[-1]['Close'])
+    nearest_sar_below_close = find_nearest(candidates, pricedata.iloc[-1]['Close']) if candidates else pricedata.iloc[-1]['Close']*(1-mean)
     candidates = list(filter(lambda sar: sar > pricedata.iloc[-1]['Close'], sars))
-    take_profit=find_nearest(candidates, pricedata.iloc[-1]['Close'])
+    nearest_sar_above_close=find_nearest(candidates, pricedata.iloc[-1]['Close']) if candidates else pricedata.iloc[-1]['Close']*(1+mean)
     if uptrend:
-        return value,stop_loss,take_profit
+        return value,nearest_sar_below_close,nearest_sar_above_close
     else:
-        return -value,stop_loss,take_profit
+        return -value,nearest_sar_below_close,nearest_sar_above_close
 
 class Strat(Strategy):
 
     window=30
     indicator_values=[]
     min_rrr=2
+    index_trailingLoss_dict=dict()
+    min_size=0.001
+    upcoming_orders=[]
 
     def init(self):
         pass
 
     # Step through bars one by one
     def next(self):
-        row_size=len(self.data.df)
-        if row_size>=window:
-            pricedata = self.data.df.iloc[row_size-window:row_size]
+        index=len(self.data)
+        for trade in self.trades:
+            if trade.entry_bar in self.index_trailingLoss_dict.keys():
+             updated_sl=self.data.Close[index-1]*(1+self.index_trailingLoss_dict[trade.entry_bar])
+             if trade.is_long:
+                 trade.sl = max(trade.sl or -np.inf,updated_sl)
+                 print()
+             else:
+                 trade.sl = min(trade.sl or np.inf,updated_sl)
+                 print()
+
+        if index>=window:
+            pricedata = self.data.df.iloc[index-window:index]
             sars, labels = sar_finder(price_feature=pricedata.loc[:, 'High'].tolist() + pricedata.loc[:, 'Low'].tolist())
             sar_strength_dict = dict(zip(sars, np.sum(labels, axis=0).tolist()))
-            value,stop_loss,take_profit=indicator_value(pricedata,sars,sar_strength_dict)
-            price = self.data.Close[-1]
-            rrr=(take_profit-price)/(price-stop_loss)
-            if rrr>min_rrr:
-             indicator_values.append(value)
-             strengths=list(sar_strength_dict.values())
-             # plot_stock_data(pricedata=pricedata, sars=sars)
-             self.buy(size=gaussmf(indicator_values[-1],np.mean(strengths),np.std(strengths)), sl=stop_loss, tp=take_profit)
-             print()
+            value,nearest_sar_below_close,nearest_sar_above_close=indicator_value(pricedata,sars,sar_strength_dict)
+            # X=np.array([i for i in range(1,index+1)]).reshape(-1,1)
+            # y=np.array(self.data.Close.tolist()).reshape(-1,1)
+            # slope=linear_model.LinearRegression().fit(X=X,y=y).coef_[0][0]
+            close_price=self.data.Close[-1]
+            long_rrr=(nearest_sar_above_close-close_price)/(close_price-nearest_sar_below_close)
+            self.indicator_values.append(value)
+            strengths = list(sar_strength_dict.values())
+            size=gaussmf(indicator_values[-1],np.mean(strengths),np.std(strengths))
+            d1 = pricedata.index[0]
+            d2 = pricedata.index[-1]
+            tdates = [(d1, d2)]
+            print()
+            if size*self.equity>close_price:
+             color=None
+             if (value>0 and long_rrr>self.min_rrr):
+                 limit=(self.min_rrr*nearest_sar_below_close+nearest_sar_above_close)/(self.min_rrr+1)
+                 self.buy(size=size,sl=nearest_sar_below_close, tp=nearest_sar_above_close)
+                 self.index_trailingLoss_dict[index]=get_change(close_price,nearest_sar_below_close)
+                 color='g'
+                 print()
 
 
-# pricedata = download('AMZN', '2022-5-11', '2022-7-10')
-# pricedata.to_csv('pricedata.csv')
+             elif (value<0 and (1/long_rrr)>self.min_rrr):
+                 limit = (self.min_rrr * nearest_sar_above_close + nearest_sar_below_close) / (self.min_rrr + 1)
+                 self.sell(size=size,sl=nearest_sar_above_close, tp=nearest_sar_below_close)
+                 self.index_trailingLoss_dict[index]= get_change(close_price, nearest_sar_below_close)
+                 color = 'r'
+                 print()
+
+
+             if color:
+              plot(pricedata,
+                   tlines=dict(tlines=tdates, tline_use=['close'], tline_method='least-squares', colors=color),
+                   hlines=dict(hlines=sars, colors=color, linestyle='-.'), type='candle')
+              print()
+
+# pricedata = download('AMZN', '2022-5-11', '2022-7-10' period = "6m")
+pricedata = download('AMZN',period='1y')
+pricedata.to_csv('pricedata.csv')
 pricedata = pd.read_csv('pricedata.csv', parse_dates=True, index_col=0)
-window = 30
-min_rrr=2
+window = 90
 indicator_values = []
-
-bt = Backtest(pricedata, Strat, cash=10_000)
-stats = bt.run(window= window,indicator_values=indicator_values,min_rrr=min_rrr)
+bt = Backtest(pricedata, Strat, cash=10_000,trade_on_close=True)
+stats = bt.run(window=window,indicator_values=indicator_values,min_rrr=2)
+bt.plot()
+print(stats)
 # for index in stats.index:
 #     print(index)
 #     print(stats[index])
