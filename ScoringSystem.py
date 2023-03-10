@@ -4,6 +4,7 @@ from matplotlib import pyplot as plt
 import pandas as pd
 from mplfinance import plot, make_addplot
 from skfuzzy.membership import gaussmf
+from skfuzzy import control as ctrl
 import warnings
 from fcmeans import FCM
 from yfinance import download
@@ -12,6 +13,7 @@ from enum import Enum
 from scipy.stats import spearmanr, rankdata
 
 
+# not pending is regular order, semi_pending is saved for next period and pending buys instrument at open price
 class Status(Enum):
     not_pending = 0
     semi_pending = 1
@@ -21,33 +23,41 @@ class Status(Enum):
 warnings.filterwarnings('ignore', 'No knee/elbow found', )
 
 
+def scale(value, old_min, old_max):
+    return (value - old_min) / (old_max - old_min)
+
+
 def find_nearest(array, value):
     if not array: return None
     array = np.asarray(array)
     idx = (np.abs(array - value)).argmin()
     return array[idx]
 
-def half_gaussian_membership(x, mean, sigma, right_sided):
-    if (x >= mean and right_sided) or (x <= mean and not right_sided):
-        return 1
-    else:
-        return gaussmf(x, mean, sigma)
 
-def mean_std_atr(pricedata):
-    high_low = (pricedata['High'] - pricedata['Low']) / pricedata['Low']
-    cp = pricedata['Close'].shift(-1)
-    high_cp = (pricedata['High'] - cp) / cp
-    low_cp = (pricedata['Low'] - cp) / cp
+def half_gaussian_membership(value, current_mean, current_std, right_sided):
+    return list(
+        map(lambda x: 1 if (x >= current_mean and right_sided) or (
+                x <= current_mean and not right_sided) else gaussmf(x, current_mean,
+                                                                    current_std), value))
+
+
+def mean_std_atr(price_data):
+    high_low = (price_data['High'] - price_data['Low']) / price_data['Low']
+    cp = price_data['Close'].shift(-1)
+    high_cp = (price_data['High'] - cp) / cp
+    low_cp = (price_data['Low'] - cp) / cp
     df = pd.concat([high_low, high_cp, low_cp], axis=1)
     true_range = pd.Series(np.max(df, axis=1).tolist())
     return np.mean(true_range), np.std(true_range)
 
-def cost(data, centers, m, uik):
-    cost = 0
-    for i in range(len(data)):
+
+def cost(data_points, centers, m, uik):
+    value = 0
+    for i in range(len(data_points)):
         for j in range(len(uik[i])):
-            cost += np.power(uik[i][j], m) * np.power(np.linalg.norm(data[i] - centers[j]), 2)
-    return cost
+            value += np.power(uik[i][j], m) * np.power(np.linalg.norm(data_points[i] - centers[j]), 2)
+    return value
+
 
 def sar_finder(price_feature):
     centroids = None
@@ -72,10 +82,10 @@ def sar_finder(price_feature):
     return centroids.flatten().tolist(), labels
 
 
-def crossed_sars_detector(sars, open, close):
+def crossed_sars_detector(sars, open_price, close):
     crossed_sars = []
     for sar in sars:
-        if (open < sar and sar < close) or (close < sar and sar < open): crossed_sars.append(sar)
+        if (open_price < sar < close) or (close < sar < open_price): crossed_sars.append(sar)
     return crossed_sars
 
 
@@ -88,40 +98,41 @@ def get_change(current, previous):
         return 0
 
 
-def indicator_value(pricedata, sars, sar_strength_dict,bounce=False):
-    mean, std = mean_std_atr(pricedata=pricedata)
-    uptrend = True if pricedata.iloc[-1]['Close'] > pricedata.iloc[-1]['Open'] else False
+def indicator_value(input_data, sars, sar_strength_dict, min_position, bounce=False, sensitivity=3):
+    mean, std = mean_std_atr(price_data=input_data)
+    uptrend = True if input_data.iloc[-1]['Close'] > input_data.iloc[-1]['Open'] else False
     value = 0
-    crossed_sars = crossed_sars_detector(sars, close=pricedata.iloc[-1]['Close'], open=pricedata.iloc[-1]['Open'])
+    crossed_sars = crossed_sars_detector(sars, close=input_data.iloc[-1]['Close'], open_price=input_data.iloc[-1]['Open'])
 
     if crossed_sars:
-        print()
         for sar in crossed_sars:
-            temp = half_gaussian_membership(get_change(pricedata.iloc[-1]['Close'], sar), mean, std, uptrend) * \
-                   sar_strength_dict[sar]
-            value += temp
+            # we first find how much the price has crossed sar and compare it with the average amount of movement
+            crossed_amount = get_change(input_data.iloc[-1]['Close'], sar)
+            input_value = get_change(crossed_amount, mean)
+            value += fuzzy_cross_output(std, sensitivity, min_position, input_value) * sar_strength_dict[sar]
+
     elif bounce:
         if uptrend:
-            candidates = list(filter(lambda sar: sar < pricedata.iloc[-1]['Open'], sars))
+            candidates = list(filter(lambda sar: sar < input_data.iloc[-1]['Open'], sars))
             if candidates:
-                nearest_sar_open = find_nearest(candidates, pricedata.iloc[-1]['Open'])
-                temp = gaussmf(get_change(pricedata.iloc[-1]['Close'], nearest_sar_open), 0, std) * sar_strength_dict[
-                    nearest_sar_open]
+                nearest_sar_open = find_nearest(candidates, input_data.iloc[-1]['Open'])
+                temp = fuzzy_cross_output(get_change(input_data.iloc[-1]['Close'], nearest_sar_open), mean, std,
+                                          uptrend, sensitivity)
                 value += temp
         if not uptrend:
-            candidates = list(filter(lambda sar: sar > pricedata.iloc[-1]['Close'], sars))
+            candidates = list(filter(lambda sar: sar > input_data.iloc[-1]['Close'], sars))
             if candidates:
-                nearest_sar_close = find_nearest(candidates, pricedata.iloc[-1]['Close'])
-                temp = gaussmf(get_change(pricedata.iloc[-1]['Close'], nearest_sar_close), 0, std) * sar_strength_dict[
+                nearest_sar_close = find_nearest(candidates, input_data.iloc[-1]['Close'])
+                temp = gaussmf(get_change(input_data.iloc[-1]['Close'], nearest_sar_close), 0, std) * sar_strength_dict[
                     nearest_sar_close]
                 value += temp
 
-    candidates = list(filter(lambda sar: sar < pricedata.iloc[-1]['Close'], sars))
-    nearest_sar_below_close = find_nearest(candidates, pricedata.iloc[-1]['Close']) if candidates else \
-    pricedata.iloc[-1]['Close'] * (1 - mean)
-    candidates = list(filter(lambda sar: sar > pricedata.iloc[-1]['Close'], sars))
-    nearest_sar_above_close = find_nearest(candidates, pricedata.iloc[-1]['Close']) if candidates else \
-    pricedata.iloc[-1]['Close'] * (1 + mean)
+    candidates = list(filter(lambda candidate: candidate < input_data.iloc[-1]['Close'], sars))
+    nearest_sar_below_close = find_nearest(candidates, input_data.iloc[-1]['Close']) if candidates else \
+        input_data.iloc[-1]['Close'] * (1 - mean)
+    candidates = list(filter(lambda candidate: candidate > input_data.iloc[-1]['Close'], sars))
+    nearest_sar_above_close = find_nearest(candidates, input_data.iloc[-1]['Close']) if candidates else \
+        input_data.iloc[-1]['Close'] * (1 + mean)
 
     if uptrend:
         return value, nearest_sar_below_close, nearest_sar_above_close
@@ -142,134 +153,16 @@ class Order:
 
 
 class Backtest:
-    def __init__(self,equity,commission,window=1,**kwargs):
-        self.equity = equity
-        self.commission=commission
-        self.window=window
-        self.equity_max = -np.inf
-        self.equity_min = np.inf
-        self.orders = []
-        self.filled_orders = []
-        self.pl_list = []
-        self.kwargs_assigner(kwargs)
-
-    def kwargs_assigner(**kwargs):
-        for key, value in kwargs.items():
-            locals()[key] = value
-
-    def equity_adder(self, added_value):
-        self.equity += added_value
-        self.equity_max = max(self.equity_max, self.equity)
-        self.equity_min = min(self.equity_min, self.equity)
-
-    def get_equity(self):
-        return self.equity
-
-    def stats(self):
-        stats = dict()
-        profits = list(filter(lambda x: x > 0, self.pl_list))
-        losses = list(filter(lambda x: x <= 0, self.pl_list))
-        stats['max_drawback'] = self.equity_max - self.equity_min
-        stats['avg_profit'] = np.nan
-        stats['rate'] = np.nan
-        stats['profit_factor'] = np.nan
-        stats["equity"] = backtest.equity
-        if profits:
-            profit_sum = sum(profits)
-            stats['avg_profit'] = profit_sum / len(self.pl_list)
-            stats['rate'] = 1
-            if losses:
-                loss_sum = sum(losses)
-                stats['profit_factor'] = profit_sum / loss_sum
-                stats['rate'] = len(profits) / (len(profits) + len(losses))
-
-        return stats
-
-    def order_filler(self):
-        for order in self.orders:
-            order_equity = order.size * self.get_equity()
-            price = self.current_period.iloc[0]['Open'] if order.pending_status else self.current_period.iloc[0][
-                'Close']
-            authorized_order_flag = False
-            match order.pending_status:
-                case Status.semi_pending:
-                    order.pending_status = Status.pending
-                    return 0
-            if order.limit:
-                if ((order.long and price <= order.limit) or (not order.long and price >= order.limit)):
-                    authorized_order_flag = True
-                else:
-                    self.orders.remove(order)
-            else:
-                authorized_order_flag = True
-
-            if authorized_order_flag:
-                order.size = order_equity / price
-                order.price = price
-                order.trailing_loss = get_change(order.price, order.sl)
-                self.equity_adder(-order_equity)
-                self.orders.remove(order)
-                self.filled_orders.append(order)
-
-    def filled_order_manager(self):
-        for order in self.filled_orders:
-            executed_price = None
-            if order.long:
-                if order.sl >= self.current_period.iloc[0]['Low']:
-                    executed_price = order.sl
-                elif order.tp <= self.current_period.iloc[0]['High']:
-                    executed_price = order.tp
-            else:
-                if order.sl <= self.current_period.iloc[0]['High']:
-                    executed_price = order.sl
-                elif order.tp >= self.current_period.iloc[0]['Low']:
-                    executed_price = order.tp
-            if executed_price:
-                long_profit = order.size * executed_price - order.size * order.price
-                if order.long:
-                    self.equity_adder(order.size * executed_price)
-                    self.pl_list.append(long_profit)
-                else:
-                    self.equity_adder(-long_profit + order.size * executed_price)
-                    self.pl_list.append(-long_profit)
-
-                self.filled_orders.remove(order)
-
-    def trailing_loss_manager(self, perv_period_close):
-        for order in self.filled_orders:
-            updated_sl = perv_period_close * (1 + order.trailing_loss)
-            if order.long:
-                order.sl = max(order.sl or -np.inf, updated_sl)
-            else:
-                order.sl = min(order.sl or np.inf, updated_sl)
-
-    def next(self, window_of_data):
-
-
-    def start(self, pricedata):
-        max = pricedata.shape[0] - window
-        for i in range(0, max - 1):
-            current_index = i + window
-            self.current_period = pricedata.iloc[current_index:]
-            indicator_values.append(self.next(pricedata.iloc[i:current_index]))
-            price_changes.append(get_change(pricedata.iloc[current_index + 1]['High'], self.current_period.iloc[0]["Close"]))
-        stats = self.stats()
-        temp1 = rankdata(indicator_values)
-        temp2 = rankdata(price_changes)
-        stats["spearmanr"] = spearmanr(temp1, temp2)
-        return stats
-
-class Backtest:
-    def __init__(self,equity,min_rrr,window,):
-        self.min_rrr = min_rrr
-        self.orders = []
-        self.filled_orders = []
-        self.pl_list = []
-        self.window = window
+    def __init__(self, equity, commission, backtest_window=1):
         self.current_period = None
+        self.equity = equity
+        self.commission = commission
+        self.backtest_window = backtest_window
         self.equity_max = -np.inf
         self.equity_min = np.inf
-        self.equity = equity
+        self.orders = []
+        self.filled_orders = []
+        self.pl_list = []
 
     def equity_adder(self, added_value):
         self.equity += added_value
@@ -280,24 +173,24 @@ class Backtest:
         return self.equity
 
     def stats(self):
-        stats = dict()
+        stats_dict = dict()
         profits = list(filter(lambda x: x > 0, self.pl_list))
         losses = list(filter(lambda x: x <= 0, self.pl_list))
-        stats['max_drawback'] = self.equity_max - self.equity_min
-        stats['avg_profit'] = np.nan
-        stats['rate'] = np.nan
-        stats['profit_factor'] = np.nan
-        stats["equity"] = backtest.equity
+        stats_dict['max_drawback'] = self.equity_max - self.equity_min
+        stats_dict['avg_profit'] = np.nan
+        stats_dict['rate'] = np.nan
+        stats_dict['profit_factor'] = np.nan
+        stats_dict["equity"] = backtest.equity
         if profits:
             profit_sum = sum(profits)
-            stats['avg_profit'] = profit_sum / len(self.pl_list)
-            stats['rate'] = 1
+            stats_dict['avg_profit'] = profit_sum / len(self.pl_list)
+            stats_dict['rate'] = 1
             if losses:
                 loss_sum = sum(losses)
-                stats['profit_factor'] = profit_sum / loss_sum
-                stats['rate'] = len(profits) / (len(profits) + len(losses))
+                stats_dict['profit_factor'] = profit_sum / loss_sum
+                stats_dict['rate'] = len(profits) / (len(profits) + len(losses))
 
-        return stats
+        return stats_dict
 
     def order_filler(self):
         for order in self.orders:
@@ -310,7 +203,7 @@ class Backtest:
                     order.pending_status = Status.pending
                     return 0
             if order.limit:
-                if ((order.long and price <= order.limit) or (not order.long and price >= order.limit)):
+                if (order.long and price <= order.limit) or (not order.long and price >= order.limit):
                     authorized_order_flag = True
                 else:
                     self.orders.remove(order)
@@ -358,14 +251,67 @@ class Backtest:
                 order.sl = min(order.sl or np.inf, updated_sl)
 
     def next(self, window_of_data):
-        close_price = self.current_period.iloc[0]["Close"]
+        pass
+
+    def start(self, input_data):
+        maximum = input_data.shape[0] - self.backtest_window
+        for i in range(0, maximum - 1):
+            current_index = i + self.backtest_window
+            self.current_period = input_data.iloc[current_index:]
+            self.next(input_data.iloc[i:current_index])
+        stats_dict = self.stats()
+        return stats_dict
+
+
+def fuzzy_cross_output(std, sensitivity, min_position, input_value):
+    mean = 0
+    minimum = -std * sensitivity
+    maximum = std * sensitivity
+    X = np.arange(minimum, maximum, min_position)
+    cross = ctrl.Antecedent(X, 'cross')
+    signal = ctrl.Consequent(X, 'signal')
+    cross['crossed_above'] = half_gaussian_membership(cross.universe, mean + sensitivity * std, std, True)
+    cross['not_crossed'] = gaussmf(cross.universe, mean, std)
+    cross['crossed_below'] = half_gaussian_membership(cross.universe, mean - sensitivity * std, std, False)
+
+    signal['long'] = half_gaussian_membership(cross.universe, mean + sensitivity * std, std, True)
+    signal['hold'] = gaussmf(cross.universe, mean, std)
+    signal['short'] = half_gaussian_membership(cross.universe, mean - sensitivity * std, std, False)
+
+    rule1 = ctrl.Rule(cross['crossed_above'], signal['long'])
+    rule2 = ctrl.Rule(cross['not_crossed'], signal['hold'])
+    rule3 = ctrl.Rule(cross['crossed_below'], signal['short'])
+
+    signal_ctrl = ctrl.ControlSystem([rule1, rule2, rule3])
+    signal_sim = ctrl.ControlSystemSimulation(signal_ctrl, clip_to_bounds=True)
+
+    signal_sim.input['cross'] = minimum
+    signal_sim.compute()
+    output_min = signal_sim.output['signal']
+    signal_sim.input['cross'] = maximum
+    signal_sim.compute()
+    output_max = signal_sim.output['signal']
+    signal_sim.input['cross'] = input_value
+    signal_sim.compute()
+    return scale(signal_sim.output['signal'], output_min, output_max)
+
+
+class ScoringSystem(Backtest):
+    def __init__(self, equity, commission, backtest_window, min_rrr, min_position):
+        self.min_rrr = min_rrr
+        self.min_position = min_position
+        self.date_value = dict()
+        super(ScoringSystem, self).__init__(equity=equity, commission=commission, backtest_window=backtest_window)
+
+    def next(self, window_of_data):
+        close_price =self.current_period.iloc[0]["Close"]
         perv_price = window_of_data.iloc[window_of_data.shape[0] - 2]['Close']
         self.trailing_loss_manager(perv_period_close=perv_price)
         self.filled_order_manager()
         sars, labels = sar_finder(
             price_feature=window_of_data.loc[:, 'High'].tolist() + window_of_data.loc[:, 'Low'].tolist())
         sar_strength_dict = dict(zip(sars, np.sum(labels, axis=0).tolist()))
-        value, nb, na = indicator_value(window_of_data, sars, sar_strength_dict)
+        value, nb, na = indicator_value(window_of_data, sars, sar_strength_dict, min_position=self.min_position)
         strengths = list(sar_strength_dict.values())
         size = gaussmf(value, np.mean(strengths), np.std(strengths))
         long_rrr = (na - close_price) / (close_price - nb)
@@ -376,53 +322,47 @@ class Backtest:
         long = None
         limit = None
 
-        if (value > 0 and long_rrr > self.min_rrr):
+        if value > 0 and long_rrr > self.min_rrr:
             limit = (self.min_rrr * nb + na) / (self.min_rrr + 1)
             sl = nb
             tp = na
             long = True
             color = 'g'
             print()
-        elif (value < 0 and (1 / long_rrr) > self.min_rrr):
+        elif value < 0 and (1 / long_rrr) > self.min_rrr:
             limit = (self.min_rrr * na + nb) / (self.min_rrr + 1)
             sl = na
             tp = nb
             long = False
             color = 'r'
             print()
-        if color:
+        if color is not None:
+            # self.date_value[]
+            print()
             self.orders.append(Order(size=size / 2, price=None, sl=sl, tp=tp, limit=limit, long=long,
                                      pending_status=Status.semi_pending))
             self.orders.append(Order(size=size / 2, price=None, sl=sl, tp=tp, long=True))
             plot(window_of_data, hlines=dict(hlines=sars, colors=color, linestyle='-.'), type='candle')
 
         self.order_filler()
+        print()
         return value
 
-    def start(self, pricedata):
-        max = pricedata.shape[0] - window
-        indicator_values = []
-        price_changes = []
-
-        for i in range(0, max - 1):
-            current_index = i + window
-            self.current_period = pricedata.iloc[current_index:]
-            indicator_values.append(self.next(pricedata.iloc[i:current_index]))
-            price_changes.append(
-                get_change(pricedata.iloc[current_index + 1]['High'], self.current_period.iloc[0]["Close"]))
-        stats = self.stats()
-        temp1 = rankdata(indicator_values)
-        temp2 = rankdata(price_changes)
-        stats["spearmanr"] = spearmanr(temp1, temp2)
-        return stats
+    def start(self, input_data):
+        stats_dict = super(ScoringSystem, self).start(input_data)
+        # temp1 = rankdata(indicator_values)
+        # temp2 = rankdata(price_changes)
+        # stats_dict["spearmanr"] = spearmanr(temp1, temp2)
+        print()
+        return stats_dict
 
 
-list_of_tickers = ['^GSPC', ]
-# pricedata = download('AMZN', '2022-5-11', '2022-7-10' period = "6m")
-data = download('^GSPC', period='1y')
-data.to_csv('pricedata.csv')
-data = pd.read_csv('pricedata.csv', parse_dates=True, index_col=0)
-window = 180
-backtest = Backtest(min_rrr=2, window=window, equity=10000)
-stats = backtest.start(pricedata=data)
+# list_of_tickers = ['^GSPC']
+price_data = download('AMZN', period="1y")
+price_data.to_csv('price_data.csv')
+data = pd.read_csv('price_data.csv', parse_dates=True, index_col=0)
+window = 60
+print()
+backtest = ScoringSystem(min_rrr=2, backtest_window=window, equity=10000, commission=0, min_position=0.001)
+stats = backtest.start(input_data=data)
 print(stats)
