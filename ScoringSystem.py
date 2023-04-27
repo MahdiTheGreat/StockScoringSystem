@@ -23,23 +23,21 @@ def find_nearest(array, value):
     idx = (abs(array - value)).argmin()
     return array[idx]
 
-# covered
+
 def half_gaussian_membership(value, current_mean, current_std, right_sided):
     return list(
         map(lambda x: 1 if (x >= current_mean and right_sided) or (
                 x <= current_mean and not right_sided) else gaussmf(x, current_mean,
                                                                     current_std), value))
 
-# covered
+
 def crossed_sars_detector(sars, open_price, close_price):
     crossed_sars = []
     for sar in sars:
         if (open_price < sar < close_price) or (close_price < sar < open_price): crossed_sars.append(sar)
     return crossed_sars
 
-# covered
 
-# covered
 def sar_finder(price_feature, show_plot=False):
     centroids = None
     labels = None
@@ -69,7 +67,6 @@ def sar_finder(price_feature, show_plot=False):
 
     return centroids.flatten().tolist(), labels
 
-# covered
 def indicator_value(input_data, sars, sar_strength_dict, min_position, sensitivity=1):
     mean, std = mean_std_atr(price_data=input_data)
     uptrend = True if input_data.iloc[-1]['Close'] > input_data.iloc[-1]['Open'] else False
@@ -95,7 +92,6 @@ def indicator_value(input_data, sars, sar_strength_dict, min_position, sensitivi
     else:
         return -value, nearest_sar_below_close, nearest_sar_above_close
 
-# covered
 def fuzzy_cross_output(mean, std, sensitivity, min_position, input_value):
     minimum = mean - std * sensitivity
     maximum = mean + std * sensitivity
