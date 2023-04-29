@@ -159,7 +159,7 @@ class Backtest:
      self.__value_max = max(self.__value_max, current_max_value)
      self.__value_min = min(self.__value_min, current_min_value)
 
-    def __orders_filter(self,order):
+    def __orders_filler(self,order):
         order_value = order.fill(self.get_balance(), self.__current_period)
         if order_value is None or order_value != 0:
             if order_value is not None:
@@ -175,7 +175,7 @@ class Backtest:
             self.__orders.extend(posted_orders)
         # then we try to fill the orders in the order list by updating the list and moving filled orders
         # to filled order list
-        self.__orders = [order for order in self.__orders if self.__orders_filter(order)]
+        self.__orders = [order for order in self.__orders if self.__orders_filler(order)]
         self.collect_data()
 
     def __filled_orders_filter(self,order):
@@ -197,10 +197,10 @@ class Backtest:
         stats_dict['avg_profit'] = nan
         stats_dict['rate'] = nan
         stats_dict['profit_factor'] = nan
-        stats_dict["balance"] = self.__balance
+        stats_dict["balance"] = self.__balance+sum([order.get_order_value(self.__current_period,False)
+                                                    for order in self.__filled_orders])
         stats_dict["trades"] = len(self.__pl_list)
 
-        
         if len(profits)+len(losses)!=0:
             stats_dict['rate'] = len(profits) / (len(profits) + len(losses))
             if profits:

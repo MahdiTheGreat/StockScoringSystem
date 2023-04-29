@@ -10,6 +10,7 @@ from fcmeans import FCM
 # from sklearn import linear_model
 from Scale import scale
 from numpy import sum,asarray,abs,arange,linalg,power,max,mean,std
+from numpy.ma import average
 from Get_Change import get_change
 import Backtest
 from scipy.stats import spearmanr, rankdata
@@ -166,13 +167,13 @@ class ScoringSystem(Backtest.Backtest):
         min_rrr = super(ScoringSystem, self).get_min_rrr()
         sars, labels = sar_finder(
             price_feature=window_of_data.loc[:, 'High'].tolist() + window_of_data.loc[:, 'Low'].tolist())
-        sar_strength_dict = dict(zip(sars, sum(labels, axis=0).tolist()))
+        sar_strength_dict = dict(zip(sars, average(labels,axis=0,weights=[i for i in range(1,labels.shape[0]+1)])))
         value, nb, na = indicator_value(window_of_data, sars, sar_strength_dict, min_position=min_position)
         strengths = list(sar_strength_dict.values())
         if value == 0:
             return orders
         else:
-            size=half_gaussian_membership([value], mean(strengths), std(strengths), right_sided=True)[0]
+            size=half_gaussian_membership([value], mean(strengths), 2*std(strengths), right_sided=True)[0]
             self.__index_value.append((self.current_index, value))
 
         long_rrr = (na - close_price) / (close_price - nb)
@@ -203,6 +204,7 @@ class ScoringSystem(Backtest.Backtest):
                 orders.append(Backtest.Order(size=size / 2, sl=sl, tp=tp, long=True))
                 message= "long orders is created" if long else "short orders is created"
                 message+="with tp and sl "+str(tp)+" "+str(sl)+" and with buy price of "+str(close_price)
+                message+="with the size of "+str(size)
                 print(message)
                 # plot(window_of_data, hlines=dict(hlines=[nb, na], colors=color, linestyle='-.'), type='candle',
                 #      scale_padding=0.2)
