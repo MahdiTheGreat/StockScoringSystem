@@ -94,7 +94,7 @@ class Order:
     def update_sl(self, perv_period_close):
 
         new_sl = perv_period_close * (1 + self.__trailing_loss)
-        pass
+
         if self.__long:
             self.__sl=max(new_sl, self.__sl)
         else:
