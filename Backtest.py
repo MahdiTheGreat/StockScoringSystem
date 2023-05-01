@@ -79,6 +79,7 @@ class Order:
                 executed_price = self.__tp
                 print("tp reached at "+str(self.__tp))
         if executed_price is not None:
+            print("with the price difference of "+str(get_change(executed_price, self.__price)))
             long_profit = self.__size * executed_price - self.__size * self.__price
             if self.__long:
                 order_balance=self.__size * executed_price
@@ -199,15 +200,19 @@ class Backtest:
         stats_dict['profit_factor'] = nan
         stats_dict["balance"] = self.__balance+sum([order.get_order_value(self.__current_period,False)
                                                     for order in self.__filled_orders])
+        stats_dict["profits sum"]=nan
+        stats_dict["losses sum"] = nan
         stats_dict["trades"] = len(self.__pl_list)
 
         if len(profits)+len(losses)!=0:
             stats_dict['rate'] = len(profits) / (len(profits) + len(losses))
             if profits:
              profit_sum = sum(profits)
+             stats_dict["profits sum"] = profit_sum
              stats_dict['avg_profit'] = profit_sum / len(self.__pl_list)
              if losses:
-                 loss_sum = sum(losses)
+                 loss_sum = abs(sum(losses))
+                 stats_dict["losses sum"] = loss_sum
                  stats_dict['profit_factor'] = profit_sum / loss_sum
 
         return stats_dict
