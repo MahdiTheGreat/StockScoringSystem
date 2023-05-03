@@ -93,7 +93,7 @@ class Order:
                 pl_perecent=-pl_perecent
 
             # filled_orders.remove(order)
-        return order_balance,pl,pl_perecent
+        return order_balance,pl,pl_percent
 
     def update_sl(self, perv_period_close):
 

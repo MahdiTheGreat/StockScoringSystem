@@ -33,7 +33,8 @@ for ticker in list_of_tickers:
 print(stats)
 stats=DataFrame.from_dict(stats)
 print(stats)
-print(stats.loc["spearmanr"].mean())
+# print(stats.loc["spearmanr"].mean())
+
 
 # price_data.to_csv('price_data.csv')
 # data = read_csv('price_data.csv', parse_dates=True, index_col=0)
