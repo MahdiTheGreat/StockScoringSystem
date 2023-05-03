@@ -83,14 +83,14 @@ class Order:
         if executed_price is not None:
             print("with the price difference of "+str(get_change(executed_price, self.__price)))
             pl = self.__size * executed_price - self.__size * self.__price
-            pl_perecent = get_change(executed_price, self.__price)
+            pl_percent = get_change(executed_price, self.__price)
             if self.__long:
                 order_balance=self.__size * executed_price
             else:
                 # basically in shorting we free up the money we put up as deposit and also get the profit or loss
                 order_balance=-pl + self.__size * self.__price
                 pl=-pl
-                pl_perecent=-pl_perecent
+                pl_percent=-pl_percent
 
             # filled_orders.remove(order)
         return order_balance,pl,pl_percent
