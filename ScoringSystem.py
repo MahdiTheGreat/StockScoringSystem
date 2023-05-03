@@ -221,8 +221,7 @@ class ScoringSystem(Backtest.Backtest):
                 price_changes.append(get_change(input_data.iloc[index+1]['Close'],input_data.iloc[index]['Close']))
                 values.append(index_value[1])
         #the reason we add to the window is because we want to calculate the price changes
-        stats_dict["spearmanr"] = spearmanr(rankdata(values).tolist(), rankdata(price_changes).tolist()).statistic
-        pass
+        stats_dict["spearmanr"] =spearmanr(rankdata(values).tolist(), rankdata(price_changes).tolist()).correlation
         return stats_dict
 
 

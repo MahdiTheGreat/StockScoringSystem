@@ -2,6 +2,7 @@ from numpy import inf,nan
 from enum import Enum
 from copy import deepcopy
 from Get_Change import get_change
+from statistics import mean
 
 #not pending is regular order, semi_pending is saved for next period and pending buys instrument at open price
 class Order_status(Enum):
@@ -23,7 +24,6 @@ class Order:
         self.__lock = True
         self.__trailing_loss=None
 
-
     def get_size(self):
         return self.__size
 
@@ -36,10 +36,11 @@ class Order:
         open_price = current_period.iloc[0]['Open']
         order_value = self.__size * balance
         price = close_price
+        size=self.__size
         match self.__pending_status:
             case Order_status.semi_pending:
                 self.__pending_status=Order_status.pending
-                return 0
+                return 0,0
             case Order_status.pending:
                 price = open_price
 
@@ -48,18 +49,19 @@ class Order:
                     (not self.__long and price < self.__limit):
                 # by returning None we say that order should be  removed
                 # because limit orders are usually valid for one period
-                return None
+                return None,None
 
 
         self.__size = order_value / price
         self.__price = price
         self.__trailing_loss = get_change(self.__price, self.__sl)
-        return order_value
+        return order_value,size
 
     def order_check(self,current_period):
         executed_price = None
         order_balance=None
         pl=None
+        pl_percent=None
 
         if self.__long:
             # first stop loss gets checked because simulation is pessimistic
@@ -80,17 +82,18 @@ class Order:
                 print("tp reached at "+str(self.__tp))
         if executed_price is not None:
             print("with the price difference of "+str(get_change(executed_price, self.__price)))
-            long_profit = self.__size * executed_price - self.__size * self.__price
+            pl = self.__size * executed_price - self.__size * self.__price
+            pl_perecent = get_change(executed_price, self.__price)
             if self.__long:
                 order_balance=self.__size * executed_price
-                pl=long_profit
             else:
                 # basically in shorting we free up the money we put up as deposit and also get the profit or loss
-                order_balance=-long_profit + self.__size * self.__price
-                pl=-long_profit
+                order_balance=-pl + self.__size * self.__price
+                pl=-pl
+                pl_perecent=-pl_perecent
 
             # filled_orders.remove(order)
-        return order_balance,pl
+        return order_balance,pl,pl_perecent
 
     def update_sl(self, perv_period_close):
 
@@ -132,8 +135,10 @@ class Backtest:
         self.__orders = []
         self.__filled_orders = []
         self.__pl_list = []
+        self.__pl_percent_list = []
         self.__min_rrr = min_rrr
         self.__min_position = min_position
+        self.__position_sizes=[]
 
     def get_min_rrr(self):
         return self.__min_rrr
@@ -161,12 +166,12 @@ class Backtest:
      self.__value_min = min(self.__value_min, current_min_value)
 
     def __orders_filler(self,order):
-        order_value = order.fill(self.get_balance(), self.__current_period)
+        order_value,size = order.fill(self.get_balance(), self.__current_period)
         if order_value is None or order_value != 0:
             if order_value is not None:
+                self.__position_sizes.append(size)
                 self.__filled_orders.append(order)
                 self.__balance_adder(-order_value)
-                
             return False
         else:return True
 
@@ -180,9 +185,9 @@ class Backtest:
         self.collect_data()
 
     def __filled_orders_filter(self,order):
-        order_balance, pl = order.order_check(self.__current_period)
+        order_balance, pl, pl_percent= order.order_check(self.__current_period)
         if order_balance is not None:
-
+            self.__pl_percent_list.append(pl_percent)
             self.__balance_adder(order_balance)
             self.__pl_list.append(pl)
             return False
@@ -200,6 +205,8 @@ class Backtest:
         stats_dict['profit_factor'] = nan
         stats_dict["balance"] = self.__balance+sum([order.get_order_value(self.__current_period,False)
                                                     for order in self.__filled_orders])
+        stats_dict["avg_pl_percent"]= mean(self.__pl_percent_list) if self.__pl_percent_list else nan
+        stats_dict["avg_position_size"] = mean(self.__position_sizes) if self.__position_sizes else nan
         stats_dict["profits sum"]=nan
         stats_dict["losses sum"] = nan
         stats_dict["trades"] = len(self.__pl_list)
@@ -243,6 +250,8 @@ class Backtest:
         
 
     def start(self, input_data):
+        if input_data.shape[0]<self.__backtest_window:
+            return "error becasue data is smaller than window"
         #the reason we do the first round seperately is because there are no filled orders yet and there
         #is no need for trailing stop loss yet. also if our window size is one, this also prevents any problem.
         end=input_data.shape[0]-self.__backtest_window
