@@ -9,7 +9,7 @@ from skfuzzy import control as ctrl
 from fcmeans import FCM
 # from sklearn import linear_model
 from Scale import scale
-from numpy import sum,asarray,abs,arange,linalg,power,max,mean,std
+from numpy import asarray,abs,arange,linalg,power,max,mean,std
 from numpy.ma import average
 from Get_Change import get_change
 import Backtest
