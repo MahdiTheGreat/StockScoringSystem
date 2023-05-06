@@ -233,19 +233,15 @@ class Backtest:
         # reached and remove them from the filled orders list
         self.__filled_orders=[filled_order for filled_order in self.__filled_orders
                              if self.__filled_orders_filter(filled_order)]
-
         # then we make the new orders based on a strategy
         orders_temp = self.order_maker(window_of_data, close_price)
-
         self.order_updater(orders_temp)
 
     def order_maker(self, window_of_data, close_price):
         pass
-        
 
     def collect_data(self):
         pass
-        
 
     def start(self, input_data):
         if input_data.shape[0]<self.__backtest_window:

@@ -74,13 +74,13 @@ def indicator_value(input_data, sars, sar_strength_dict, min_position, sensitivi
     value = 0
     crossed_sars = crossed_sars_detector(sars, close_price=input_data.iloc[-1]['Close'],
                                          open_price=input_data.iloc[-1]['Open'])
+
     for sar in crossed_sars:
         # we first find how much the price has crossed sar and compare it with the average amount of movement
         crossed_amount = get_change(input_data.iloc[-1]['Close'], sar)
         fuzzy_value = fuzzy_cross_output(mean, std, sensitivity, min_position, crossed_amount)
         strength = sar_strength_dict[sar]
         value += fuzzy_value * strength
-        pass
 
     candidates = list(filter(lambda candidate: candidate < input_data.iloc[-1]['Close'], sars))
     nearest_sar_below_close = find_nearest(candidates, input_data.iloc[-1]['Close']) if candidates else \

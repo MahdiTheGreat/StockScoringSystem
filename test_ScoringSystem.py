@@ -6,7 +6,6 @@ from ScoringSystem import*
 from pandas import read_csv
 from numpy import sum
 
-
 # price_data = {"Open": [2, 4, 7, 10], "Close": [3, 5, 8, 11], "Low": [1, 3, 6, 9], "High": [4, 6, 9, 12]}
 # df = {'Date': ["2007-07-01", "2007-07-02", "2007-07-03", "2007-07-04"], **price_data}
 price_data = {"Open": [2, 4, 7], "Close": [3, 5, 8], "Low": [1, 3, 6], "High": [4, 6, 9]}
@@ -14,7 +13,6 @@ df = {'Date': ["2007-07-01", "2007-07-02", "2007-07-03"], **price_data}
 df_rising = pd.DataFrame(df)
 df_rising.index = pd.DatetimeIndex(df['Date'])
 # plot(df_rising, type='candle')
-
 
 for value in price_data.values(): value.reverse()
 df_falling = pd.DataFrame(df)
