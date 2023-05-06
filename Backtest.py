@@ -207,21 +207,19 @@ class Backtest:
                                                     for order in self.__filled_orders])
         stats_dict["avg_pl_percent"]= mean(self.__pl_percent_list) if self.__pl_percent_list else nan
         stats_dict["avg_position_size"] = mean(self.__position_sizes) if self.__position_sizes else nan
-        stats_dict["profits sum"]=nan
-        stats_dict["losses sum"] = nan
+        stats_dict["profits sum"]=0
+        stats_dict["losses sum"] = 0
         stats_dict["trades"] = len(self.__pl_list)
 
         if len(profits)+len(losses)!=0:
             stats_dict['rate'] = len(profits) / (len(profits) + len(losses))
             if profits:
-             profit_sum = sum(profits)
-             stats_dict["profits sum"] = profit_sum
-             stats_dict['avg_profit'] = profit_sum / len(self.__pl_list)
+             stats_dict["profits sum"] = sum(profits)
+             stats_dict['avg_profit'] = stats_dict["profits sum"] / len(self.__pl_list)
              if losses:
-                 loss_sum = abs(sum(losses))
-                 stats_dict["losses sum"] = loss_sum
-                 stats_dict['profit_factor'] = profit_sum / loss_sum
-
+                 stats_dict["losses sum"] = sum(losses)
+                 stats_dict['profit_factor'] = stats_dict["profits sum"] / abs(stats_dict["losses sum"])
+        stats_dict["profits"] = stats_dict["profits sum"]+stats_dict["losses sum"]
         return stats_dict
 
     def __next(self, window_of_data):
@@ -235,10 +233,10 @@ class Backtest:
         # reached and remove them from the filled orders list
         self.__filled_orders=[filled_order for filled_order in self.__filled_orders
                              if self.__filled_orders_filter(filled_order)]
-        
+
         # then we make the new orders based on a strategy
         orders_temp = self.order_maker(window_of_data, close_price)
-        
+
         self.order_updater(orders_temp)
 
     def order_maker(self, window_of_data, close_price):
@@ -251,11 +249,12 @@ class Backtest:
 
     def start(self, input_data):
         if input_data.shape[0]<self.__backtest_window:
-            return "error becasue data is smaller than window"
+            raise Exception("error becasue data is smaller than window")
         #the reason we do the first round seperately is because there are no filled orders yet and there
         #is no need for trailing stop loss yet. also if our window size is one, this also prevents any problem.
         end=input_data.shape[0]-self.__backtest_window
         self.current_index = self.__backtest_window - 1
+        #the reason we used double [] in iloc is because we want the output to be a dataframe as well
         self.__current_period = input_data.iloc[[self.current_index]]
         orders_temp = self.order_maker(input_data.iloc[0:self.current_index+1],self.__current_period.iloc[0]["Close"])
         self.order_updater(orders_temp)

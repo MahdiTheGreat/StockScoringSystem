@@ -3,7 +3,7 @@ import warnings
 from kneed import KneeLocator
 # from matplotlib import pyplot as plt
 from pandas import concat,Series
-# from mplfinance import plot, make_addplot, make_mpf_style, figure
+from mplfinance import plot, make_addplot, make_mpf_style, figure
 from skfuzzy.membership import gaussmf
 from skfuzzy import control as ctrl
 from fcmeans import FCM
@@ -74,13 +74,13 @@ def indicator_value(input_data, sars, sar_strength_dict, min_position, sensitivi
     value = 0
     crossed_sars = crossed_sars_detector(sars, close_price=input_data.iloc[-1]['Close'],
                                          open_price=input_data.iloc[-1]['Open'])
-
     for sar in crossed_sars:
         # we first find how much the price has crossed sar and compare it with the average amount of movement
         crossed_amount = get_change(input_data.iloc[-1]['Close'], sar)
         fuzzy_value = fuzzy_cross_output(mean, std, sensitivity, min_position, crossed_amount)
         strength = sar_strength_dict[sar]
         value += fuzzy_value * strength
+        pass
 
     candidates = list(filter(lambda candidate: candidate < input_data.iloc[-1]['Close'], sars))
     nearest_sar_below_close = find_nearest(candidates, input_data.iloc[-1]['Close']) if candidates else \
@@ -177,6 +177,8 @@ class ScoringSystem(Backtest.Backtest):
             self.__index_value.append((self.current_index, value))
 
         long_rrr = (na - close_price) / (close_price - nb)
+        plot(window_of_data, hlines=dict(hlines=sars, colors='b', linestyle='-.'), type='candle', scale_padding=0.2)
+        pass
         if size > min_position:
             color = None
             sl = None
@@ -184,8 +186,6 @@ class ScoringSystem(Backtest.Backtest):
             long = None
             limit = None
             short_rrr = (1 / long_rrr)
-            # plot(window_of_data, hlines=dict(hlines=sars, colors='b', linestyle='-.'), type='candle',
-            #      scale_padding=0.2)
             if value > 0 and long_rrr > min_rrr:
                 limit = (min_rrr * nb + na) / (min_rrr + 1)
                 sl = nb
@@ -206,13 +206,17 @@ class ScoringSystem(Backtest.Backtest):
                 message+="with tp and sl "+str(tp)+" "+str(sl)+" and with buy price of "+str(close_price)
                 message+="with the size of "+str(size)
                 print(message)
-                # plot(window_of_data, hlines=dict(hlines=[nb, na], colors=color, linestyle='-.'), type='candle',
-                #      scale_padding=0.2)
+                plot(window_of_data, hlines=dict(hlines=[nb, na], colors=color, linestyle='-.'), type='candle',scale_padding=0.2)
                 pass
         return orders
 
     def start(self, input_data):
-        stats_dict = super(ScoringSystem, self).start(input_data)
+        stats_dict=None
+        try:
+         stats_dict = super(ScoringSystem, self).start(input_data)
+        except Exception as err:
+            print(str(err))
+            return stats_dict
         values=[]
         price_changes=[]
         for index_value in self.__index_value:
