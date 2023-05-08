@@ -9,10 +9,10 @@ from data_adaptor import alpha_vantage_output_standardized,alpha_vantage_api_han
 #           "medium-term": {"window":410,'interval':'60min','period':252},
 #           "long-term": {"window":252,'interval':'1day','period':5*252}}
 
-# list_of_symbols = ['COMP','PEP','COST','MSFT','FANG','BKNG','AAPL']
-list_of_symbols = ['NDX']
+# list_of_symbols = ['QQQM','PEP','COST','MSFT','FANG','BKNG','AAPL']
+list_of_symbols = ['QQQM']
 
-profile={"window":252,'interval':'1day','period':5*252}
+profile={"window":390,'interval':'1min','period':7}
 stats={}
 
 # end is not counted in
@@ -27,6 +27,7 @@ for symbol in list_of_symbols:
     #output is csv because of an issue with the api
     price_data=alpha_vantage_output_standardized(price_data)
     print()
+
     # price_data = yahoo_finance_output_standardized(download(symbol, start=start, end=end, interval=profile['interval']))
     if price_data is None:
         print("error downloading")
@@ -36,6 +37,7 @@ for symbol in list_of_symbols:
      stats[symbol]=backtest.start(input_data=price_data)
 
 
-# print(stats.loc["spearmanr"].mean())
-# stats.to_csv('stats.csv')
-# data = read_csv('price_data.csv', parse_dates=True, index_col=0)
+stats=DataFrame.from_dict(stats)
+print(stats)
+stats.to_csv('long_term.csv')
+

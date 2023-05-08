@@ -191,7 +191,7 @@ class ScoringSystem(Backtest.Backtest):
                 long = True
                 color = 'g'
             elif value < 0 and short_rrr > min_rrr:
-                limit = (self.__min_rrr * na + nb) / (self.__min_rrr + 1)
+                limit = (min_rrr * na + nb) / (self.__min_rrr + 1)
                 sl = na
                 tp = nb
                 long = False

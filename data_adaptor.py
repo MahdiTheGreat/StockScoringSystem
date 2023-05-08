@@ -45,7 +45,6 @@ def alpha_vantage_api_handler(ts,symbol,start,end,interval):
     return data[(data.index >= str(start)) & (data.index <= str(end))]
 
 def alpha_vantage_output_standardized(data):
-    print()
     data=data.drop(columns=['adjusted close','volume', 'dividend amount','split coefficient'],errors='ignore')
     for column in data.columns:
         data[column] = data[column].astype(float)

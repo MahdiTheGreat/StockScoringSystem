@@ -1,9 +1,8 @@
 import Backtest
 from Backtest import *
-import pandas as pd
 from dataclasses import dataclass
 from ScoringSystem import*
-from pandas import read_csv
+from pandas import DataFrame
 from numpy import sum
 
 # price_data = {"Open": [2, 4, 7, 10], "Close": [3, 5, 8, 11], "Low": [1, 3, 6, 9], "High": [4, 6, 9, 12]}
