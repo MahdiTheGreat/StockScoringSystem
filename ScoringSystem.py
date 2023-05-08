@@ -3,13 +3,13 @@ import warnings
 from kneed import KneeLocator
 # from matplotlib import pyplot as plt
 from pandas import concat,Series
-from mplfinance import plot, make_addplot, make_mpf_style, figure
+# from mplfinance import plot, make_addplot, make_mpf_style, figure
 from skfuzzy.membership import gaussmf
 from skfuzzy import control as ctrl
 from fcmeans import FCM
 # from sklearn import linear_model
 from Scale import scale
-from numpy import asarray,abs,arange,linalg,power,max,mean,std
+from numpy import asarray,abs,arange,linalg,power,max,mean,std,nan
 from numpy.ma import average
 from Get_Change import get_change
 import Backtest
@@ -68,17 +68,16 @@ def sar_finder(price_feature, show_plot=False):
 
     return centroids.flatten().tolist(), labels
 
-def indicator_value(input_data, sars, sar_strength_dict, min_position, sensitivity=1):
+def indicator_value(input_data, sars, sar_strength_dict, precision,):
     mean, std = mean_std_atr(price_data=input_data)
     uptrend = True if input_data.iloc[-1]['Close'] > input_data.iloc[-1]['Open'] else False
     value = 0
     crossed_sars = crossed_sars_detector(sars, close_price=input_data.iloc[-1]['Close'],
                                          open_price=input_data.iloc[-1]['Open'])
-
     for sar in crossed_sars:
         # we first find how much the price has crossed sar and compare it with the average amount of movement
         crossed_amount = get_change(input_data.iloc[-1]['Close'], sar)
-        fuzzy_value = fuzzy_cross_output(mean, std, sensitivity, min_position, crossed_amount)
+        fuzzy_value = fuzzy_cross_output(mean, std, 1, precision, crossed_amount)
         strength = sar_strength_dict[sar]
         value += fuzzy_value * strength
 
@@ -93,10 +92,10 @@ def indicator_value(input_data, sars, sar_strength_dict, min_position, sensitivi
     else:
         return -value, nearest_sar_below_close, nearest_sar_above_close
 
-def fuzzy_cross_output(mean, std, sensitivity, min_position, input_value):
+def fuzzy_cross_output(mean, std, sensitivity, precision, input_value):
     minimum = mean - std * sensitivity
     maximum = mean + std * sensitivity
-    X = arange(minimum, maximum, min_position)
+    X = arange(minimum, maximum,pow(10,-precision))
     cross = ctrl.Antecedent(X, 'cross')
     signal = ctrl.Consequent(X, 'signal')
     cross['crossed_above'] = half_gaussian_membership(cross.universe, mean + sensitivity * std, std, True)
@@ -104,9 +103,9 @@ def fuzzy_cross_output(mean, std, sensitivity, min_position, input_value):
     cross['crossed_below'] = half_gaussian_membership(cross.universe, mean - sensitivity * std, std, False)
     # cross.view()
 
-    signal['long'] = half_gaussian_membership(cross.universe, mean + sensitivity * std, std, True)
+    signal['long'] = half_gaussian_membership(cross.universe,sensitivity * std, std, True)
     signal['hold'] = gaussmf(cross.universe, mean, std)
-    signal['short'] = half_gaussian_membership(cross.universe, mean - sensitivity * std, std, False)
+    signal['short'] = half_gaussian_membership(cross.universe,sensitivity * std, std, False)
     # signal.view()
 
     rule1 = ctrl.Rule(cross['crossed_above'], signal['long'])
@@ -124,9 +123,9 @@ def fuzzy_cross_output(mean, std, sensitivity, min_position, input_value):
     output_max = signal_sim.output['signal']
     signal_sim.input['cross'] = input_value
     signal_sim.compute()
-    temp = signal_sim.output['signal']
-    temp2 = scale(temp, output_min, output_max)
-    return temp2
+    temp=scale(signal_sim.output['signal'], output_min, output_max)
+    return 0 if temp==nan else temp
+
 
 
 
@@ -156,19 +155,19 @@ def price_change(window_priceData):
 
 class ScoringSystem(Backtest.Backtest):
 
-    def __init__(self, balance, commission, backtest_window, min_rrr, min_position):
+    def __init__(self, balance, commission, backtest_window, min_rrr, precision):
         self.__index_value=[]
+        self.__precision=precision
         super(ScoringSystem, self).__init__(balance=balance, commission=commission, backtest_window=backtest_window,
-                                            min_rrr=min_rrr, min_position=min_position)
+                                            min_rrr=min_rrr)
 
     def order_maker(self, window_of_data, close_price):
         orders = []
-        min_position = super(ScoringSystem, self).get_min_position()
         min_rrr = super(ScoringSystem, self).get_min_rrr()
         sars, labels = sar_finder(
-            price_feature=window_of_data.loc[:, 'High'].tolist() + window_of_data.loc[:, 'Low'].tolist())
+            price_feature=asarray(window_of_data.loc[:, 'High'].tolist() + window_of_data.loc[:, 'Low'].tolist()))
         sar_strength_dict = dict(zip(sars, average(labels,axis=0,weights=[i for i in range(1,labels.shape[0]+1)])))
-        value, nb, na = indicator_value(window_of_data, sars, sar_strength_dict, min_position=min_position)
+        value, nb, na = indicator_value(window_of_data, sars, sar_strength_dict, precision=self.__precision)
         strengths = list(sar_strength_dict.values())
         if value == 0:
             return orders
@@ -177,9 +176,8 @@ class ScoringSystem(Backtest.Backtest):
             self.__index_value.append((self.current_index, value))
 
         long_rrr = (na - close_price) / (close_price - nb)
-        plot(window_of_data, hlines=dict(hlines=sars, colors='b', linestyle='-.'), type='candle', scale_padding=0.2)
-        pass
-        if size > min_position:
+        # plot(window_of_data, hlines=dict(hlines=sars, colors='b', linestyle='-.'), type='candle', scale_padding=0.2)
+        if size !=0:
             color = None
             sl = None
             tp = None
@@ -206,17 +204,11 @@ class ScoringSystem(Backtest.Backtest):
                 message+="with tp and sl "+str(tp)+" "+str(sl)+" and with buy price of "+str(close_price)
                 message+="with the size of "+str(size)
                 print(message)
-                plot(window_of_data, hlines=dict(hlines=[nb, na], colors=color, linestyle='-.'), type='candle',scale_padding=0.2)
-                pass
+                # plot(window_of_data, hlines=dict(hlines=[nb, na], colors=color, linestyle='-.'), type='candle',scale_padding=0.2)
         return orders
 
     def start(self, input_data):
-        stats_dict=None
-        try:
-         stats_dict = super(ScoringSystem, self).start(input_data)
-        except Exception as err:
-            print(str(err))
-            return stats_dict
+        stats_dict = super(ScoringSystem, self).start(input_data)
         values=[]
         price_changes=[]
         for index_value in self.__index_value:
