@@ -2,20 +2,20 @@ import Backtest
 from Backtest import *
 from dataclasses import dataclass
 from ScoringSystem import*
-from pandas import DataFrame
+from pandas import DataFrame,DatetimeIndex
 from numpy import sum
 
 # price_data = {"Open": [2, 4, 7, 10], "Close": [3, 5, 8, 11], "Low": [1, 3, 6, 9], "High": [4, 6, 9, 12]}
 # df = {'Date': ["2007-07-01", "2007-07-02", "2007-07-03", "2007-07-04"], **price_data}
 price_data = {"Open": [2, 4, 7], "Close": [3, 5, 8], "Low": [1, 3, 6], "High": [4, 6, 9]}
 df = {'Date': ["2007-07-01", "2007-07-02", "2007-07-03"], **price_data}
-df_rising = pd.DataFrame(df)
-df_rising.index = pd.DatetimeIndex(df['Date'])
+df_rising = DataFrame(df)
+df_rising.index = DatetimeIndex(df['Date'])
 # plot(df_rising, type='candle')
 
 for value in price_data.values(): value.reverse()
-df_falling = pd.DataFrame(df)
-df_falling.index = pd.DatetimeIndex(df['Date'])
+df_falling = DataFrame(df)
+df_falling.index = DatetimeIndex(df['Date'])
 # plot(df_falling, type='candle')
 
 def order_assertions(i,orders,filled_orders):
@@ -42,7 +42,6 @@ def orders_updater(order, balance, filled_orders, current_period):
     if order_value is None or order_value != 0:
         if order_value is not None:
             filled_orders.append(order)
-            pass
             balance.value += -order_value
         return False
     else:
@@ -123,26 +122,26 @@ def filled_orders_updater(order, balance, current_period):
 #     assert sum(list(map(abs, values))) != 0
 #
 #
-# class Test_backtest(Backtest.Backtest):
-#
-#     def __init__(self, balance, commission, backtest_window, min_rrr, min_position,premade_orders,assertions):
-#         self.premade_orders=premade_orders
-#         self.assertions=assertions
-#         self.premade_order_dropped=False
-#         super(Test_backtest, self).__init__(balance=balance, commission=commission, backtest_window=backtest_window,
-#                                               min_rrr=min_rrr, min_position=min_position)
-#
-#     def order_maker(self, window_of_data, close_price):
-#         if self.premade_order_dropped==False:
-#          self.premade_order_dropped=True
-#          return self.premade_orders
-#
-#     def collect_data(self):
-#         self.assertions(self.current_index,self.get_orders(),self.get_filled_orders())
-#
-#     def start(self, input_data):
-#         stats_dict = super(Test_backtest, self).start(input_data)
-#         return stats_dict
+class Test_backtest(Backtest.Backtest):
+
+    def __init__(self, balance, commission, backtest_window, min_rrr, min_position,premade_orders,assertions):
+        self.premade_orders=premade_orders
+        self.assertions=assertions
+        self.premade_order_dropped=False
+        super(Test_backtest, self).__init__(balance=balance, commission=commission, backtest_window=backtest_window,
+                                              min_rrr=min_rrr, min_position=min_position)
+
+    def order_maker(self, window_of_data, close_price):
+        if self.premade_order_dropped==False:
+         self.premade_order_dropped=True
+         return self.premade_orders
+
+    def collect_data(self):
+        self.assertions(self.current_index,self.get_orders(),self.get_filled_orders())
+
+    def start(self, input_data):
+        stats_dict = super(Test_backtest, self).start(input_data)
+        return stats_dict
 
 
 def test_order_falling():
