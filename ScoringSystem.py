@@ -14,6 +14,7 @@ from numpy.ma import average
 from Get_Change import get_change
 import Backtest
 from scipy.stats import spearmanr, rankdata
+from math import isnan
 # import random
 
 warnings.filterwarnings('ignore', 'No knee/elbow found', )
@@ -123,10 +124,9 @@ def fuzzy_cross_output(mean, std, sensitivity, precision, input_value):
     output_max = signal_sim.output['signal']
     signal_sim.input['cross'] = input_value
     signal_sim.compute()
-    temp=scale(signal_sim.output['signal'], output_min, output_max)
-    return 0 if temp==nan else temp
-
-
+    current_output=signal_sim.output['signal']
+    temp=scale(current_output, output_min, output_max)
+    return 0 if isnan(temp) else temp
 
 
 def mean_std_atr(price_data):
@@ -173,7 +173,9 @@ class ScoringSystem(Backtest.Backtest):
             return orders
         else:
             size=half_gaussian_membership([value], mean(strengths), 2*std(strengths), right_sided=True)[0]
+            print("current value is "+str(value))
             self.__index_value.append((self.current_index, value))
+
 
         long_rrr = (na - close_price) / (close_price - nb)
         # plot(window_of_data, hlines=dict(hlines=sars, colors='b', linestyle='-.'), type='candle', scale_padding=0.2)

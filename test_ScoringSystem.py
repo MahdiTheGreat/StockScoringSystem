@@ -124,12 +124,12 @@ def filled_orders_updater(order, balance, current_period):
 #
 class Test_backtest(Backtest.Backtest):
 
-    def __init__(self, balance, commission, backtest_window, min_rrr, min_position,premade_orders,assertions):
+    def __init__(self, balance, commission, backtest_window, min_rrr, accuracy,premade_orders,assertions):
         self.premade_orders=premade_orders
         self.assertions=assertions
         self.premade_order_dropped=False
         super(Test_backtest, self).__init__(balance=balance, commission=commission, backtest_window=backtest_window,
-                                              min_rrr=min_rrr, min_position=min_position)
+                                              min_rrr=min_rrr)
 
     def order_maker(self, window_of_data, close_price):
         if self.premade_order_dropped==False:

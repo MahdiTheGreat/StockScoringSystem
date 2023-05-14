@@ -1,7 +1,7 @@
 
 from pandas import DataFrame
 from yfinance import download
-from re import compile,IGNORECASE,match
+from re import IGNORECASE,match
 
 def slice_maker(delta):
     if hasattr(delta,'days'):
@@ -11,7 +11,6 @@ def slice_maker(delta):
      return "year{}month{}".format(years, months)
     else:
         return None
-
 
 def column_finder(regex,df,flag=IGNORECASE):
     temp=list(filter(lambda x:match(regex,x,flag),df.columns))
