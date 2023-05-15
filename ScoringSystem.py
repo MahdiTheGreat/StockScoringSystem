@@ -124,6 +124,7 @@ def fuzzy_cross_output(mean, std, sensitivity, precision, input_value):
     signal_sim.input['cross'] = input_value
     signal_sim.compute()
     current_output=signal_sim.output['signal']
+    temp=nan
     try:
      temp=scale(current_output, output_min, output_max)
     except Value_not_in_range as e:

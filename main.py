@@ -1,6 +1,6 @@
 from pandas import DataFrame
 from ScoringSystem import ScoringSystem
-from datetime import date, timedelta, datetime
+from datetime import timedelta, datetime
 from pytz import timezone
 from alpha_vantage.timeseries import TimeSeries
 from data_adaptor import data_api_handler
