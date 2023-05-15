@@ -7,8 +7,7 @@ from pandas import concat,Series
 from skfuzzy.membership import gaussmf
 from skfuzzy import control as ctrl
 from fcmeans import FCM
-# from sklearn import linear_model
-from Scale import scale
+from Scale import scale,Value_not_in_range
 from numpy import asarray,abs,arange,linalg,power,max,mean,std,nan
 from numpy.ma import average
 from Get_Change import get_change
@@ -125,8 +124,15 @@ def fuzzy_cross_output(mean, std, sensitivity, precision, input_value):
     signal_sim.input['cross'] = input_value
     signal_sim.compute()
     current_output=signal_sim.output['signal']
-    temp=scale(current_output, output_min, output_max)
-    return 0 if isnan(temp) else temp
+    try:
+     temp=scale(current_output, output_min, output_max)
+    except Value_not_in_range as e:
+        if e.below_range:
+            return 0
+        else:
+            return 1
+    finally:
+        return 0 if isnan(temp) else temp
 
 
 def mean_std_atr(price_data):
@@ -173,7 +179,6 @@ class ScoringSystem(Backtest.Backtest):
             return orders
         else:
             size=half_gaussian_membership([value], mean(strengths), 2*std(strengths), right_sided=True)[0]
-            print("current value is "+str(value))
             self.__index_value.append((self.current_index, value))
 
 
