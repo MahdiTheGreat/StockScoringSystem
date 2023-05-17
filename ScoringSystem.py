@@ -164,7 +164,6 @@ class ScoringSystem(Backtest.Backtest):
 
     def __init__(self, balance, commission, backtest_window, min_rrr, precision):
         self.__index_value=[]
-        self.__precision=precision
         super(ScoringSystem, self).__init__(balance=balance, commission=commission, backtest_window=backtest_window,
                                             min_rrr=min_rrr)
 
@@ -176,13 +175,11 @@ class ScoringSystem(Backtest.Backtest):
         sar_strength_dict = dict(zip(sars, average(labels,axis=0,weights=[i for i in range(1,labels.shape[0]+1)])))
         value, nb, na = indicator_value(window_of_data, sars, sar_strength_dict, precision=self.__precision)
         strengths = list(sar_strength_dict.values())
-        if value == 0:
+        size = half_gaussian_membership([value], mean(strengths), 2 * std(strengths), right_sided=True)[0]
+        if value == 0 or size*self.get_balance()<pow(10,-self.get_percision()):
             return orders
         else:
-            size=half_gaussian_membership([value], mean(strengths), 2*std(strengths), right_sided=True)[0]
             self.__index_value.append((self.current_index, value))
-
-
         long_rrr = (na - close_price) / (close_price - nb)
         # plot(window_of_data, hlines=dict(hlines=sars, colors='b', linestyle='-.'), type='candle', scale_padding=0.2)
         if size !=0:

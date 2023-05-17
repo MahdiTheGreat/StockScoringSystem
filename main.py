@@ -11,7 +11,7 @@ from data_adaptor import data_api_handler
 # period is always in days because that's how most api's are configured due to making caching easier
 # list_of_symbols = ['QQQM','PEP','COST','MSFT','FANG','BKNG','AAPL']
 
-def simulator(list_of_symbols,profile,end_date):
+def simulator(list_of_symbols,profile,end_date,percision):
     profile_name=list(profile.keys())[0]
     profile=profile[profile_name]
     delta = timedelta(days=profile['period'])
@@ -31,10 +31,11 @@ def simulator(list_of_symbols,profile,end_date):
         else:
             # price_data = yahoo_finance_output_standardized(download(symbol, start=start, end=end, interval=profile['interval']))
             backtest = ScoringSystem(min_rrr=1, backtest_window=profile['window'], balance=10000, commission=0,
-                                     precision=3)
+                                     precision=percision)
             stats[symbol] = backtest.start(input_data=price_data)
     stats = DataFrame.from_dict(stats)
     stats["averages"] = stats.mean(axis=1, skipna=True)
+    stats["averages"] = stats["averages"].round(decimals=percision)
     stats.to_csv(profile_name)
     return stats
 

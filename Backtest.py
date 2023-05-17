@@ -126,23 +126,29 @@ class Order:
 
 
 class Backtest:
-    def __init__(self, balance, commission, backtest_window, min_rrr):
-        self.__current_period = None
-        self.current_index = None
+    def __init__(self, balance, commission, backtest_window, min_rrr, precision):
         self.__balance = balance
         self.__commission = commission
         self.__backtest_window = backtest_window
+        self.__min_rrr = min_rrr
+        self.__precision = precision
+
+        self.__current_period = None
+        self.current_index = None
         self.__value_max = -inf
         self.__value_min = inf
         self.__orders = []
         self.__filled_orders = []
         self.__pl_list = []
         self.__pl_percent_list = []
-        self.__min_rrr = min_rrr
+
         self.__position_sizes = []
 
     def get_min_rrr(self):
         return self.__min_rrr
+
+    def get_percision(self):
+        return self.__percision
 
     def get_orders(self):
         return deepcopy(self.__orders)
@@ -199,9 +205,10 @@ class Backtest:
         stats_dict = dict()
         profits = list(filter(lambda x: x > 0, self.__pl_list))
         losses = list(filter(lambda x: x <= 0, self.__pl_list))
-        stats_dict['value_max'] = self.__value_max
-        stats_dict['value_min'] = self.__value_min
-        stats_dict['max_drawback'] = stats_dict['value_max'] - stats_dict['value_min']
+        stats_dict["trades"] = len(self.__pl_list)
+        stats_dict['value_max'] = self.__value_max if self.__pl_list else nan
+        stats_dict['value_min'] = self.__value_min if self.__pl_list else nan
+        stats_dict['max_drawback'] = stats_dict['value_max'] - stats_dict['value_min'] if self.__pl_list else nan
         stats_dict['avg_profit'] = nan
         stats_dict['rate'] = nan
         stats_dict['profit_factor'] = nan
@@ -211,7 +218,6 @@ class Backtest:
         stats_dict["avg_position_size"] = mean(self.__position_sizes) if self.__position_sizes else nan
         stats_dict["profits sum"] = 0
         stats_dict["losses sum"] = 0
-        stats_dict["trades"] = len(self.__pl_list)
 
         if len(profits) + len(losses) != 0:
             stats_dict['rate'] = len(profits) / (len(profits) + len(losses))
@@ -222,6 +228,8 @@ class Backtest:
                     stats_dict["losses sum"] = sum(losses)
                     stats_dict['profit_factor'] = stats_dict["profits sum"] / abs(stats_dict["losses sum"])
         stats_dict["profits"] = stats_dict["profits sum"] + stats_dict["losses sum"]
+        for k in stats_dict.keys():
+            stats_dict[k] =round(stats_dict[k],self.__precision)
         return stats_dict
 
     def __next(self, window_of_data):
@@ -257,8 +265,8 @@ class Backtest:
         self.current_index = self.__backtest_window - 1
         # the reason we used double [] in iloc is because we want the output to be a dataframe as well
         self.__current_period = input_data.iloc[[self.current_index]]
-        order_maker_data=input_data.iloc[0:self.current_index + 1]
-        orders_temp = self.order_maker(order_maker_data,self.__current_period.iloc[0]["Close"])
+        order_maker_data = input_data.iloc[0:self.current_index + 1]
+        orders_temp = self.order_maker(order_maker_data, self.__current_period.iloc[0]["Close"])
         self.order_updater(orders_temp)
         beginning = self.current_index + 1
         for i in range(beginning, end):
