@@ -3,6 +3,7 @@ from enum import Enum
 from copy import deepcopy
 from Get_Change import get_change
 from statistics import mean
+from math import floor
 
 
 # not pending is regular order, semi_pending is saved for next period and pending buys instrument at open price
@@ -36,7 +37,6 @@ class Order:
         # size is the total percentage of the balance being used
         close_price = current_period.iloc[0]['Close']
         open_price = current_period.iloc[0]['Open']
-        order_value = self.__size * balance
         price = close_price
         size = self.__size
         match self.__pending_status:
@@ -53,7 +53,9 @@ class Order:
                 # because limit orders are usually valid for one period
                 return None, None
 
-        self.__size = order_value / price
+        #we don't support fraction trading
+        self.__size = floor(self.__size * balance / price)
+        order_value = self.__size*price
         self.__price = price
         self.__trailing_loss = get_change(self.__price, self.__sl)
         return order_value, size
@@ -147,8 +149,8 @@ class Backtest:
     def get_min_rrr(self):
         return self.__min_rrr
 
-    def get_percision(self):
-        return self.__percision
+    def get_precision(self):
+        return self.__precision
 
     def get_orders(self):
         return deepcopy(self.__orders)

@@ -14,7 +14,6 @@ from Get_Change import get_change
 import Backtest
 from scipy.stats import spearmanr, rankdata
 from math import isnan
-# import random
 
 warnings.filterwarnings('ignore', 'No knee/elbow found', )
 
@@ -165,7 +164,7 @@ class ScoringSystem(Backtest.Backtest):
     def __init__(self, balance, commission, backtest_window, min_rrr, precision):
         self.__index_value=[]
         super(ScoringSystem, self).__init__(balance=balance, commission=commission, backtest_window=backtest_window,
-                                            min_rrr=min_rrr)
+                                            min_rrr=min_rrr,precision=precision)
 
     def order_maker(self, window_of_data, close_price):
         orders = []
@@ -173,10 +172,10 @@ class ScoringSystem(Backtest.Backtest):
         sars, labels = sar_finder(
             price_feature=asarray(window_of_data.loc[:, 'High'].tolist() + window_of_data.loc[:, 'Low'].tolist()))
         sar_strength_dict = dict(zip(sars, average(labels,axis=0,weights=[i for i in range(1,labels.shape[0]+1)])))
-        value, nb, na = indicator_value(window_of_data, sars, sar_strength_dict, precision=self.__precision)
+        value, nb, na = indicator_value(window_of_data, sars, sar_strength_dict, precision=self.get_precision())
         strengths = list(sar_strength_dict.values())
         size = half_gaussian_membership([value], mean(strengths), 2 * std(strengths), right_sided=True)[0]
-        if value == 0 or size*self.get_balance()<pow(10,-self.get_percision()):
+        if value == 0 or size*self.get_balance()<pow(10,-self.get_precision()):
             return orders
         else:
             self.__index_value.append((self.current_index, value))
