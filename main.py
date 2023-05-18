@@ -36,7 +36,7 @@ def simulator(list_of_symbols,profile,end_date,percision):
     stats = DataFrame.from_dict(stats)
     stats["averages"] = stats.mean(axis=1, skipna=True)
     stats=stats.round(decimals=percision)
-    stats.to_csv(profile_name)
+    stats.to_csv(profile_name+'.csv')
     return stats
 
 
