@@ -35,7 +35,7 @@ def simulator(list_of_symbols,profile,end_date,percision):
             stats[symbol] = backtest.start(input_data=price_data)
     stats = DataFrame.from_dict(stats)
     stats["averages"] = stats.mean(axis=1, skipna=True)
-    stats["averages"] = stats["averages"].round(decimals=percision)
+    stats=stats.round(decimals=percision)
     stats.to_csv(profile_name)
     return stats
 

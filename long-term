@@ -1,0 +1,15 @@
+,PEP,averages
+avg_pl_percent,0.0036,0.0036
+avg_position_size,0.3974,0.3974
+avg_profit,28.9376,28.9376
+balance,10757.9097,10757.9097
+losses sum,-544.2826,-544.2826
+max_drawback,6496.8561,6496.8561
+profit_factor,2.3925,2.3925
+profits,757.9097,757.9097
+profits sum,1302.1923,1302.1923
+rate,0.8222,0.8222
+spearmanr,0.1826,0.1826
+trades,45.0,45.0
+value_max,16035.7026,16035.7026
+value_min,9538.8465,9538.8465

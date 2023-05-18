@@ -230,8 +230,6 @@ class Backtest:
                     stats_dict["losses sum"] = sum(losses)
                     stats_dict['profit_factor'] = stats_dict["profits sum"] / abs(stats_dict["losses sum"])
         stats_dict["profits"] = stats_dict["profits sum"] + stats_dict["losses sum"]
-        for k in stats_dict.keys():
-            stats_dict[k] =round(stats_dict[k],self.__precision)
         return stats_dict
 
     def __next(self, window_of_data):
