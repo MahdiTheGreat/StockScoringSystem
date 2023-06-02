@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Diagram>
+  <ID>Python</ID>
+  <OriginalElement>#C:/StockScoringSystem/Backtest.py</OriginalElement>
+  <nodes>
+    <node x="1021.5758066259941" y="131.47733570159852">enum.EnumMeta</node>
+    <node x="945.3564531624056" y="605.1498472468917">Backtest.ScoringSystem</node>
+    <node x="606.0720410842532" y="71.23710834813492">Backtest.Order_status</node>
+    <node x="1267.5497462352298" y="131.47733570159852">typing.Hashable</node>
+    <node x="1180.0531423275925" y="131.47733570159852">object</node>
+    <node x="540.5383217236847" y="207.6461740674955">Backtest.Backtest</node>
+    <node x="801.8613163950881" y="131.47733570159852">enum.Enum</node>
+    <node x="945.3564531624056" y="207.6461740674955">Backtest.Order</node>
+  </nodes>
+  <notes />
+  <edges>
+    <edge source="Backtest.Backtest" target="object" relationship="REALIZATION">
+      <point x="-4.5150204630317603E-4" y="-346.50009857904087" />
+      <point x="738.0492023708391" y="181.64607548845464" />
+      <point x="1218.052690825546" y="181.64607548845464" />
+      <point x="-4.5150204630317603E-4" y="14.999901420959134" />
+    </edge>
+    <edge source="Backtest.Order_status" target="enum.Enum" relationship="REALIZATION">
+      <point x="88.0" y="34.0" />
+      <point x="631.2605632867397" y="154.23710834813494" />
+      <point x="631.2605632867397" y="146.47733570159852" />
+      <point x="-55.5" y="0.0" />
+    </edge>
+    <edge source="enum.Enum" target="typing.Hashable" relationship="REALIZATION">
+      <point x="43.995548497953735" y="-15.000098579040866" />
+      <point x="901.3568648930418" y="99.68707548845464" />
+      <point x="1339.0499696887784" y="99.68707548845464" />
+      <point x="2.2345354869912626E-4" y="26.999901420959134" />
+    </edge>
+    <edge source="Backtest.ScoringSystem" target="Backtest.Backtest" relationship="REALIZATION">
+      <point x="0.0" y="-60.5" />
+      <point x="1117.3564531624056" y="925.6461740674955" />
+      <point x="738.0496538728854" y="925.6461740674955" />
+      <point x="0.0" y="346.5" />
+    </edge>
+    <edge source="enum.Enum" target="object" relationship="REALIZATION">
+      <point x="0.0" y="-15.0" />
+      <point x="857.3613163950881" y="45.97733570159852" />
+      <point x="1233.052690825546" y="45.97733570159852" />
+      <point x="14.999548497953583" y="-15.0" />
+    </edge>
+    <edge source="object" target="typing.Hashable" relationship="REALIZATION">
+      <point x="-4.5150204630317603E-4" y="-15.000098579040866" />
+      <point x="1218.052690825546" y="99.68707548845464" />
+      <point x="1339.0499696887784" y="99.68707548845464" />
+      <point x="2.2345354869912626E-4" y="26.999901420959134" />
+    </edge>
+    <edge source="enum.Enum" target="enum.EnumMeta" relationship="INSTANCEOF">
+      <point x="55.5" y="0.0" />
+      <point x="1095.0661725229745" y="146.47733570159852" />
+      <point x="0.0" y="-15.0" />
+    </edge>
+    <edge source="Backtest.Order" target="object" relationship="REALIZATION">
+      <point x="3.815352539504602E-4" y="-192.50009857904087" />
+      <point x="1182.5596695111585" y="181.68707548845467" />
+      <point x="1218.052690825546" y="181.68707548845467" />
+      <point x="-4.5150204630317603E-4" y="14.999901420959134" />
+    </edge>
+  </edges>
+  <settings layout="Hierarchic" zoom="0.6859696662507799" showDependencies="false" x="669.068859680284" y="402.6569520426287" />
+  <SelectedNodes />
+  <Categories>
+    <Category>Fields</Category>
+    <Category>Inner Classes</Category>
+    <Category>Methods</Category>
+  </Categories>
+</Diagram>
+
