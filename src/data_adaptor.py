@@ -12,10 +12,18 @@ def slice_maker(delta):
     else:
         return None
 
-def column_finder(regex,df,flag=IGNORECASE):
-    temp=list(filter(lambda x:match(regex,x,flag),df.columns))
-    if len(temp)==1:return temp[0]
-    return temp
+# def get_rows(df):
+#     temp=df.rows
+#     pass
+#     return df.loc[0, :].values.flatten().tolist()
+
+def column_row_finder(regex,df,flag=IGNORECASE,negation=False):
+    # column_row=df.columns if column else get_rows(df)
+    # print()
+    filtered_list=list(filter(lambda x:match(regex,x,flag),df.columns))
+    if negation:filtered_list=list(set(df.columns)-set(filtered_list))
+    if len(filtered_list)==1:return filtered_list[0]
+    return filtered_list
 
 def data_api_handler(ts,symbol,start_date,end_date,current_date,interval):
     #we must take into account if close prices are adjusted or not.
@@ -28,7 +36,7 @@ def data_api_handler(ts,symbol,start_date,end_date,current_date,interval):
           if data is None: return data
           csv_list = list(data)
           data = DataFrame.from_records(csv_list[1:], columns=csv_list[0])
-          data.set_index(column_finder("time*",data),inplace=True)
+          data.set_index(column_row_finder("time*",data),inplace=True)
           data.sort_index(inplace=True)
           for column in data.columns:
               data[column] = data[column].astype(float)
@@ -38,7 +46,7 @@ def data_api_handler(ts,symbol,start_date,end_date,current_date,interval):
      case "1day":
          data = download(symbol, start=start_date, end=end_date, interval='1d')
     if data.empty: return None
-    data.drop(columns=list(set(data.columns)-set(column_finder(regex="open|high|low|close",df=data))),inplace=True)
+    data.drop(columns=list(set(data.columns)-set(column_row_finder(regex="open|high|low|close",df=data))),inplace=True)
     data.rename(columns={"open": "Open", "high": "High", "low": "Low", 'close': 'Close'},inplace=True,errors='ignore')
     return (data[(data.index >= str(start_date)) & (data.index < str(end_date))])
 

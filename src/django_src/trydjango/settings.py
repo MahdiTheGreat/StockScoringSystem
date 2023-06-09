@@ -13,9 +13,9 @@ https://docs.djangoproject.com/en/2.0/ref/settings/
 import os
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
+# eg here base directory is C:\StockScoringSystem\src\django_src
+# join functions joins two directories together without the need to handle slash or backslashes
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/2.0/howto/deployment/checklist/
@@ -29,7 +29,7 @@ DEBUG = True
 ALLOWED_HOSTS = []
 
 # Application definition
-#basically preinstalled products and components of web app
+# basically preinstalled products and components of web app
 
 INSTALLED_APPS = [
     'django.contrib.admin',#login
@@ -130,7 +130,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/2.0/howto/static-files/
 
 #where images and javascript files are stored
+# is this only on the server or could we create a folder with the same name here
 STATIC_URL = '/static/'
+
 
 
 #we use manage.py createsuperuser to create the admin
