@@ -7,8 +7,6 @@ from data_adaptor import data_api_handler
 from mplfinance import plot
 from data_adaptor import column_row_finder
 
-
-
 def simulator(list_of_symbols, profile, end_date, precision,return_csv=True,save_plot=False,comment=False):
     profile_name = list(profile.keys())[0]
     profile = profile[profile_name]

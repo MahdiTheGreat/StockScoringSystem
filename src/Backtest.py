@@ -429,7 +429,7 @@ class Backtest:
         stats_dict = dict()
         pl_list=[order.get_cash_profit() for order in self.__order_logs]
         profits = list(filter(lambda x: x > 0, pl_list))
-        losses = list(filter(lambda x: x <= 0, pl_list))
+        losses = list(filter(lambda x: x < 0, pl_list))
         stats_dict["trades"] = len(pl_list)
         # these were removed because they didn't offer any additional information
         # stats_dict['value_max'] = self.__value_max if self.__value_max!=-np.inf else nan

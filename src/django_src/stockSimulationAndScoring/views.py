@@ -63,17 +63,17 @@ def output_view(request, *arg, **kwargs):
     interval=request.POST['interval']
     precision=request.POST['precision']
     window = request.POST['window']
-    # stats=simulator(list_of_symbols=stock_names,profile={"output_view": {"window":window,'interval':interval,
-    #                                                                      'period':delta.days}},
-    #                 end_date=end_date,precision=precision)
-    # print(stats)
+    stats=simulator(list_of_symbols=symbols,profile={"output_view": {"window":window,'interval':interval,
+                                                                         'period':delta.days}},
+                    end_date=end_date,precision=precision,return_csv=False,save_plot=True,comment=True)
+    print(stats)
+    pass
 
-    symbols_list=[]
-    for symbol in symbols:
-        symbols_list.append(symbol(name=symbol))
-    #we right the below command to reset the form
-    # input_form=InputForm()
-    context = {'Symbols':symbols_list}
+    # symbols_list=[]
+    # for symbol in symbols:
+    #     symbols_list.append(symbol(name=symbol))
+
+    context = {'Symbols':stats}
     # context={'stock_names':['none','bad','pep','cost','qqq']}
     return render(request, 'output.html', context=context)
 
