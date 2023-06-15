@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+    {% load static %}
+<style>
+  select {width: 20em;}
+</style>
+<form action="/output/" method="post">
+        <label>Select stock symbols</label>
+        <select name="symbols" id="symbols" multiple multiselect-search="true" multiselect-select-all="true" multiselect-max-items="3" onchange="console.log(this.selectedOptions)">
+            {% for symbol in symbols %}
+          <option>{{ symbol }}</option>
+            {% endfor %}
+        </select>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-p34f1UUtsS3wqzfto5wAAmdvj+osOnFyQFpp4Ua3gs/ZVWx6oOypYoCJhGGScy+8" crossorigin="anonymous"></script>
+    <script src="{% static 'js/multiselect-dropdown.js' %}"></script>
+<!--    the token is used so that user doesn't mess with the form-->
+    {% csrf_token %}
+{#the below method renders form as paragraph#}
+{{ form.as_p }}
+<input type="submit" value="save">
+</form>
+{% endblock %} 

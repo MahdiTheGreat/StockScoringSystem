@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+{#you can print the list itself as whole but it doesn't look good#}
+<link rel="stylesheet" type="text/css" href="{% static 'css/main.css' %}"/>
+<p>welcome to the output page</p>
+{% for stat in stats %}
+    <section class="symbol_detail" >
+            {% for key,value in stat.items %}
+            <p>{{key}}: {{value}}</p>
+            {% endfor %}
+
+            {% for key,value in stat.items %}
+{#                remember when using conditional statements, use spaces between elements and operators#}
+                {% if key == "symbol" %}
+                <img src="{% static 'img/' %}{{value}}.png" alt="chart">
+                {% endif %}
+            {% endfor %}
+<!--        one argument has to be given to static, in this case img was given-->
+    </section>
+    <br><br>
+{% endfor %}
+{% endblock %}
+
