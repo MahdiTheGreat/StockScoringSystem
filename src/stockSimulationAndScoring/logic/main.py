@@ -45,6 +45,7 @@ def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_
      except Exception as e:
          temp_dict = {**temp_dict, **{'error':e.args[0]}}
      if price_data is None:
+         stats.append(temp_dict)
          continue
      else:
          if simulation:

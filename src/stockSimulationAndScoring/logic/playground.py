@@ -24,8 +24,8 @@ from math import floor
 # if delta<=timedelta(days=0):
 #     print('error')
 
-stats=runner(list_of_symbols=['PEP'],profile={"long-term": {"window":100,'interval':'1day','period':365}},
-                end_date=date(2023, 6, 5),precision=4,save_plot=True,simulation=True,return_csv=False)
+stats=runner(list_of_symbols=['PEP'],profile={"short-term": {"window":390,'interval':'1min','period':7}},
+                end_date=date(2023, 6, 5),precision=4,save_plot=False,simulation=True,return_csv=True)
 print(stats)
 
 

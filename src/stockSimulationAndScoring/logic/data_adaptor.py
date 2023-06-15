@@ -1,5 +1,5 @@
 
-from pandas import DataFrame
+from pandas import DataFrame,to_numeric
 from yfinance import download
 # from yahoo_fin import stock_info as si
 from re import IGNORECASE,match
@@ -36,7 +36,13 @@ def data_api_handler(ts,symbol,start_date,end_date,current_date,interval):
          if (hasattr(delta,'days') and delta.days<30) or not hasattr(delta,'days'):
           data, meta_data = ts.get_intraday(symbol=symbol, interval=interval, outputsize='full')
           if data is None: raise Exception('no data found')
-          data=DataFrame(data).transpose()
+          data=DataFrame(data)
+          data.columns=data.iloc[0]
+          data=data.iloc[1:data.shape[0]:]
+          data.index=data['timestamp']
+          data.drop(['timestamp'], axis=1,inplace=True)
+          for column in data.columns:
+              data[column] = to_numeric(data[column])
          else:
           # data = si.get_data(interval=interval[0:len(interval)-2], start_date=start_date, end_date=end_date, ticker='1m')
           data = download(symbol, start=start_date, end=end_date, interval=interval[0:len(interval)-2])

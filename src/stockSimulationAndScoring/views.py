@@ -47,7 +47,7 @@ def output_view(request, *arg, **kwargs):
     profile = {"output": {"window": int(request.POST['window'])
         ,'interval': request.POST['interval'],'period': delta.days}}
     stats=runner(list_of_symbols=request.POST.getlist('symbols'),profile=profile,simulation=simulation,end_date=end_date,
-                 precision=int(request.POST['precision']),return_csv=False,save_plot=True,comment=True)
+                 precision=int(request.POST['precision']),return_csv=False,save_plot=True)
     print('stats are')
     print(stats)
     # stats=[{'symbol':symbol,'profit':0}for symbol in symbols ]
