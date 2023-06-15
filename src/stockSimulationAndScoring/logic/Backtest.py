@@ -125,7 +125,6 @@ class ScoringSystem():
             temp_U = fcm.soft_predict(price_feature)
             fcm_cost = cost(price_feature, fcm.centers, m, temp_U)
             score.append(fcm_cost)
-
             if len(score) > 2:
                 kneelocator = KneeLocator([i + 1 for i in range(len(score))], score, S=1.0, curve="convex",
                                           direction="decreasing")

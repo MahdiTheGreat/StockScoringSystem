@@ -4,6 +4,7 @@ from datetime import timedelta, datetime
 from pytz import timezone
 from alpha_vantage.timeseries import TimeSeries
 from mplfinance import plot
+from numpy import nan
 # the two lines of code below are for using matplotlib on a seperate thread from the main thread
 # as matplotlib is not thread safe
 import matplotlib
@@ -22,7 +23,7 @@ def comment_maker(value, size, tp, sl):
     comment += ' with ' + str(size) + " of capital with tp of " + str(tp) + ' and sl of ' + str(sl)
     return comment
 
-def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_csv=True,save_plot=False,comment=False):
+def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_csv=True,save_plot=False):
     profile_name = list(profile.keys())[0]
     profile = profile[profile_name]
     delta = timedelta(days=profile['period'])
@@ -57,7 +58,7 @@ def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_
          temp_dict['value'] = value
          tp = na if value > 0 else nb
          sl= list({na, nb}-{tp})[0]
-         if comment:temp_dict['comment']=comment_maker(value, size, tp, sl)
+         temp_dict['comment']=comment_maker(value, size, tp, sl)
          if save_plot:
           hlines=[] if value==0 else [tp, sl]
           plot(window_of_data, hlines=dict(hlines=hlines, colors=('g', 'r'), linestyle='-.'),
@@ -66,6 +67,8 @@ def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_
 
      stats.append(temp_dict)
     stats = DataFrame(stats)
+    stats = stats[['symbol', 'comment',*list({*stats.columns}-{'symbol', 'comment'})]]
+    stats.loc[len(stats.index)]=[nan,nan,*list(stats.iloc[:,2:stats.shape[1]].mean(axis=0,skipna=True))]
     print('stats in runner are')
     print(stats)
     # if not comment:stats["averages"] = stats.mean(axis=0,skipna=True)

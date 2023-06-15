@@ -25,7 +25,7 @@ from math import floor
 #     print('error')
 
 stats=runner(list_of_symbols=['PEP'],profile={"long-term": {"window":100,'interval':'1day','period':365}},
-                end_date=date(2023, 6, 5),precision=4,save_plot=True,simulation=True,comment=True,return_csv=False)
+                end_date=date(2023, 6, 5),precision=4,save_plot=True,simulation=True,return_csv=False)
 print(stats)
 
 
