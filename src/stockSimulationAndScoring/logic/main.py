@@ -5,13 +5,26 @@ from pytz import timezone
 from alpha_vantage.timeseries import TimeSeries
 from mplfinance import plot
 from numpy import nan
-# the two lines of code below are for using matplotlib on a seperate thread from the main thread
+# the two lines of code below are for using matplotlib on a separate thread from the main thread
 # as matplotlib is not thread safe
 import matplotlib
-# matplotlib.use('Agg')
+matplotlib.use('Agg')
 from stockSimulationAndScoring.logic.data_adaptor import data_api_handler
 import os
 from trydjango.settings import BASE_DIR
+
+import os, shutil
+
+def folder_emptier(folder_path):
+ for filename in os.listdir(folder_path):
+     file_path = os.path.join(folder_path, filename)
+     try:
+         if os.path.isfile(file_path) or os.path.islink(file_path):
+             os.unlink(file_path)
+         elif os.path.isdir(file_path):
+             shutil.rmtree(file_path)
+     except Exception as e:
+         print('Failed to delete %s. Reason: %s' % (file_path, e))
 
 def comment_maker(value, size, tp, sl):
     if value==0: return None
@@ -20,7 +33,7 @@ def comment_maker(value, size, tp, sl):
         comment += 'long'
     elif value<0:
         comment += 'short'
-    comment += ' with ' + str(size) + " of capital with tp of " + str(tp) + ' and sl of ' + str(sl)
+    comment += ' with ' + str(size*100) + " percent of capital with tp of " + str(tp) + ' and sl of ' + str(sl)
     return comment
 
 def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_csv=True,save_plot=False):
@@ -68,11 +81,9 @@ def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_
 
      stats.append(temp_dict)
     stats = DataFrame(stats)
-    stats = stats[['symbol', 'comment',*list({*stats.columns}-{'symbol', 'comment'})]]
-    stats.loc[len(stats.index)]=[nan,nan,*list(stats.iloc[:,2:stats.shape[1]].mean(axis=0,skipna=True))]
-    print('stats in runner are')
-    print(stats)
-    # if not comment:stats["averages"] = stats.mean(axis=0,skipna=True)
+    # TODO: perhaps it's better to use a dataclass to store the results in so it's easier to calculate averages of stats in case there are errors in some of the stats
+    # stats = stats[['symbol', 'comment',*list({*stats.columns}-{'symbol', 'comment'})]]
+    # stats.loc[len(stats.index)]=[nan,nan,*list(stats.iloc[:,2:stats.shape[1]].mean(axis=0,skipna=True))]
     stats = stats.round(decimals=precision)
     if return_csv:
      stats.to_csv(profile_name + '.csv')

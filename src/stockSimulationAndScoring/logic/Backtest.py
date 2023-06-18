@@ -21,7 +21,7 @@ from matplotlib.pyplot import show
 
 
 # not pending is regular order, semi_pending is saved for next period and pending buys instrument at open price
-class OrderStatus(Enum):
+class PendingOrderStatus(Enum):
     not_pending = 0
     semi_pending = 1
     pending = 2
@@ -217,7 +217,7 @@ class ScoringSystem():
 
 
 class Order:
-    def __init__(self, size, sl, tp, long, limit=None, order_status=OrderStatus.not_pending):
+    def __init__(self, size, sl, tp, long, limit=None, order_status=PendingOrderStatus.not_pending):
         self.__size = size
         # size is initially the amount of capital used to buy but eventually it becomes the amount of equity
         self.__price = None
@@ -258,7 +258,7 @@ class Order:
         if executed_price is not None:
             print("with the price difference of " + str(get_change(executed_price, self.__price)))
             self.__tp = executed_price
-            # self.__order_status=OrderStatus.done
+            # self.__order_status=PendingOrderStatus.done
             pl = self.get_cash_profit()
             if self.__long:
                 order_balance = self.__size * executed_price
@@ -290,10 +290,10 @@ class Order:
         open_price = current_period.iloc[0]['Open']
         price = close_price
         match self.__order_status:
-            case OrderStatus.semi_pending:
-                self.__order_status = OrderStatus.pending
+            case PendingOrderStatus.semi_pending:
+                self.__order_status = PendingOrderStatus.pending
                 return False
-            case OrderStatus.pending:
+            case PendingOrderStatus.pending:
                 price = open_price
 
         if self.__limit is not None:
@@ -441,15 +441,15 @@ class Backtest:
         # stats_dict['value_max'] = self.__value_max if self.__value_max!=-np.inf else nan
         # stats_dict['value_min'] = self.__value_min if self.__value_min!=np.inf else nan
 
-        stats_dict['max_drawback'] = self.__value_max - self.__value_min if self.__value_max!=-np.inf else nan
-        stats_dict['avg_profit'] = nan
+        stats_dict['max drawback'] = self.__value_max - self.__value_min if self.__value_max!=-np.inf else nan
+        stats_dict['average profit'] = nan
         stats_dict['rate'] = nan
-        stats_dict['profit_factor'] = nan
+        stats_dict['profit factor'] = nan
         stats_dict["balance"] = self.__balance + sum([order.get_order_value(self.__current_period, False)
                                                       for order in self.__filled_orders])
         pl_percent_list=[order.get_percent_profit() for order in self.__order_logs]
-        stats_dict["avg_pl_percent"] = mean(pl_percent_list) if pl_percent_list else nan
-        stats_dict["avg_position_size"] = mean(pl_percent_list) if pl_percent_list else nan
+        # stats_dict["avg_pl_percent"] = mean(pl_percent_list) if pl_percent_list else nan
+        # stats_dict["avg_position_size"] = mean(pl_percent_list) if pl_percent_list else nan
         # these were removed because they didn't offer any additional information
         # stats_dict["profits sum"] = 0
         # stats_dict["losses sum"] = 0
@@ -461,15 +461,15 @@ class Backtest:
             stats_dict['rate'] = len(profits) / (len(profits) + len(losses))
             if profits:
                 profits_sum=sum(profits)
-                stats_dict['avg_profit'] =profits_sum / len(pl_list)
+                stats_dict['average profit'] =profits_sum / len(pl_list)
                 if losses:
                     loses_sum=abs(sum(losses))
-                    stats_dict['profit_factor'] = profits_sum / loses_sum
+                    stats_dict['profit factor'] = profits_sum / loses_sum
         stats_dict["profits"] = profits_sum + loses_sum
 
         short_count=sum(order.is_long()==False for order in self.__order_logs)
         long_count=sum(order.is_long() for order in self.__order_logs)
-        stats_dict["lsr"]=short_count/long_count if long_count!=0 else np.nan
+        # stats_dict["lsr"]=short_count/long_count if long_count!=0 else np.nan
         # TODO: calculate hold return in a more clear way
         close_list=list(input_data.loc[:,'Close'])
         stats_dict["hold return"]=get_change(close_list[len(close_list)-1],close_list[0])
@@ -553,7 +553,7 @@ class ScoringSystemBacktest(Backtest):
                     orders.append(Order(size=size, sl=sl, tp=tp, long=True))
                 else:
                  orders.append(Order(size=next_period_order_size, sl=sl, tp=tp, limit=limit, long=long,
-                                     order_status=OrderStatus.semi_pending))
+                                     order_status=PendingOrderStatus.semi_pending))
                  orders.append(Order(size=size-next_period_order_size, sl=sl, tp=tp, long=True))
                 message= "long orders is created" if long else "short orders is created"
                 message+=" with tp and sl "+str(tp)+" "+str(sl)+" and with buy price of "+str(close_price)

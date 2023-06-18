@@ -133,7 +133,7 @@ def test_backtest_falling():
     tp_pending = df_falling.iloc[1]['Open'] + 0.001
     orders = [Order(size=0.1, sl=sl, tp=tp, long=True),
               Order(size=0.2, sl=sl_pending, tp=tp_pending, limit=df_falling.iloc[1]['Open']+0.1,
-                    long=True, order_status=OrderStatus.semi_pending)]
+                    long=True, order_status=PendingOrderStatus.semi_pending)]
 
     initial_balance = 100
     test_backtest=Test_backtest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
@@ -146,7 +146,7 @@ def test_backtest_falling():
 
     orders = [Order(size=0.1, sl=tp, tp=sl, long=False),
               Order(size=0.2, sl=tp_pending, tp=sl_pending, limit=df_falling.iloc[1]['Open'] -0.1,
-                    long=False, order_status=OrderStatus.semi_pending)]
+                    long=False, order_status=PendingOrderStatus.semi_pending)]
     test_backtest=Test_backtest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
     stats = test_backtest.start(df_falling)
     current_balance = test_backtest.get_balance()
@@ -163,7 +163,7 @@ def test_backtest_rising():
     tp_pending = df_rising.iloc[1]['Open'] + 0.001
     orders = [Order(size=0.1, sl=sl, tp=tp, long=True),
               Order(size=0.2, sl=sl_pending, tp=tp_pending, limit=df_rising.iloc[1]['Open']+0.1,
-                    long=True, order_status=OrderStatus.semi_pending)]
+                    long=True, order_status=PendingOrderStatus.semi_pending)]
 
     initial_balance = 100
     test_backtest=Test_backtest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
@@ -175,7 +175,7 @@ def test_backtest_rising():
 
     orders = [Order(size=0.1, sl=tp, tp=sl, long=False),
               Order(size=0.2, sl=tp_pending, tp=sl_pending, limit=df_rising.iloc[1]['Open'] - 0.1,
-                    long=False, order_status=OrderStatus.semi_pending)]
+                    long=False, order_status=PendingOrderStatus.semi_pending)]
     test_backtest=Test_backtest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
     stats = test_backtest.start(df_rising)
     assert initial_balance > test_backtest.get_balance()
