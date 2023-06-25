@@ -571,11 +571,15 @@ class ScoringSystemBacktest(Backtest):
                 price_changes.append(get_change(input_data.iloc[index+1]['Close'],input_data.iloc[index]['Close']))
                 values.append(index_value[1])
         #the reason we add to the window is because we want to calculate the price changes
-        stats_dict["spearmanr"] =spearmanr(rankdata(values).tolist(), rankdata(price_changes).tolist()).correlation
-        # the reason we add the name to the statis dict is that we can use the Dataframe function to
-        # create a dataframe based on a dict as opposed to using from_dict
-        stats_dict = {key: round(stats_dict[key],self.get_precision()) for key in stats_dict.keys()}
+
+        if isinstance(stats_dict,dict):
+         stats_dict["spearmanr"] =spearmanr(rankdata(values).tolist(), rankdata(price_changes).tolist()).correlation
+         # the reason we add the name to the statis dict is that we can use the Dataframe function to
+         # create a dataframe based on a dict as opposed to using from_dict
+         stats_dict = {key: round(stats_dict[key], self.get_precision()) for key in stats_dict.keys()}
+
         return stats_dict
+
 
 
 

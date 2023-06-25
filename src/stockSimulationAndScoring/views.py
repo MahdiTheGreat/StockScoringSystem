@@ -3,7 +3,7 @@ from django.shortcuts import render
 from stockSimulationAndScoring.forms import InputForm
 from datetime import datetime
 from stockSimulationAndScoring.logic.main import runner
-from trydjango.settings import BASE_DIR
+from djangoConfigs.settings import BASE_DIR
 import os
 import pickle as pick
 

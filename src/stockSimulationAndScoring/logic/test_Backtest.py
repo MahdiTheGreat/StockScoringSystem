@@ -57,7 +57,7 @@ def test_fuzzy_cross_output():
 
 
 def test_sar_finder():
-    input_data = read_csv('pricedata.csv', parse_dates=True, index_col=0)
+    input_data = read_csv('test_pricedata.csv', parse_dates=True, index_col=0)
     window_size = 60
     window_of_data = input_data.iloc[0:window_size]
     sars, labels = scoringSystem.sar_finder(
@@ -71,7 +71,7 @@ def test_sar_finder():
 
 
 def test_sar_finder_score_calculator():
-    input_data = read_csv('pricedata.csv', parse_dates=True, index_col=0)
+    input_data = read_csv('test_pricedata.csv', parse_dates=True, index_col=0)
     window_size = 60
     maximum = input_data.shape[0] - window_size
     values = []
@@ -87,13 +87,16 @@ def test_sar_finder_score_calculator():
     assert sum(list(map(abs, values))) != 0
 
 
-class Test_backtest(Backtest):
+class TestBacktest(Backtest):
+    # class methods should be separately tested as well however since the class methods here are private
+    # and require the private attributes inside the class, that was not possible and creating mock methods
+    # to test didn't make any sense
 
     def __init__(self, balance, commission, backtest_window, min_rrr, precision,premade_orders,assertions):
         self.premade_orders=premade_orders
         self.assertions=assertions
         self.premade_order_dropped=False
-        super(Test_backtest, self).__init__(balance=balance, commission=commission, backtest_window=backtest_window,
+        super(TestBacktest, self).__init__(balance=balance, commission=commission, backtest_window=backtest_window,
                                               min_rrr=min_rrr,precision=precision)
 
     def orders_maker(self, window_of_data, close_price):
@@ -106,7 +109,7 @@ class Test_backtest(Backtest):
         self.assertions(self.current_index,self.get_orders(),self.get_filled_orders())
 
     def start(self, input_data):
-        stats_dict = super(Test_backtest, self).start(input_data)
+        stats_dict = super(TestBacktest, self).start(input_data)
         return stats_dict
 
 
@@ -125,7 +128,7 @@ def order_assertions(i,orders,filled_orders):
             assert len(filled_orders) == 0
             assert len(orders) == 0
 
-def test_backtest_falling():
+def TestBacktest_falling():
 
     sl = df_falling.iloc[0]['Close'] - 0.001
     tp = df_falling.iloc[0]['Close'] + 0.001
@@ -136,9 +139,9 @@ def test_backtest_falling():
                     long=True, order_status=PendingOrderStatus.semi_pending)]
 
     initial_balance = 100
-    test_backtest=Test_backtest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
-    stats=test_backtest.start(df_falling)
-    current_balance=test_backtest.get_balance()
+    TestBacktest=TestBacktest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
+    stats=TestBacktest.start(df_falling)
+    current_balance=TestBacktest.get_balance()
 
     assert initial_balance > current_balance
     assert stats['rate'] == 0
@@ -147,15 +150,15 @@ def test_backtest_falling():
     orders = [Order(size=0.1, sl=tp, tp=sl, long=False),
               Order(size=0.2, sl=tp_pending, tp=sl_pending, limit=df_falling.iloc[1]['Open'] -0.1,
                     long=False, order_status=PendingOrderStatus.semi_pending)]
-    test_backtest=Test_backtest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
-    stats = test_backtest.start(df_falling)
-    current_balance = test_backtest.get_balance()
+    TestBacktest=TestBacktest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
+    stats = TestBacktest.start(df_falling)
+    current_balance = TestBacktest.get_balance()
     pass
     assert initial_balance < current_balance
     assert stats['rate'] == 1
     assert stats['trades'] == len(orders)
 
-def test_backtest_rising():
+def TestBacktest_rising():
 
     sl = df_rising.iloc[0]['Close'] - 0.001
     tp = df_rising.iloc[0]['Close'] + 0.001
@@ -166,9 +169,9 @@ def test_backtest_rising():
                     long=True, order_status=PendingOrderStatus.semi_pending)]
 
     initial_balance = 100
-    test_backtest=Test_backtest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
-    stats=test_backtest.start(df_rising)
-    assert initial_balance < test_backtest.get_balance()
+    TestBacktest=TestBacktest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
+    stats=TestBacktest.start(df_rising)
+    assert initial_balance < TestBacktest.get_balance()
     assert stats['rate'] == 1
     assert stats['trades']== len(orders)
 
@@ -176,9 +179,9 @@ def test_backtest_rising():
     orders = [Order(size=0.1, sl=tp, tp=sl, long=False),
               Order(size=0.2, sl=tp_pending, tp=sl_pending, limit=df_rising.iloc[1]['Open'] - 0.1,
                     long=False, order_status=PendingOrderStatus.semi_pending)]
-    test_backtest=Test_backtest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
-    stats = test_backtest.start(df_rising)
-    assert initial_balance > test_backtest.get_balance()
+    TestBacktest=TestBacktest(balance=initial_balance,commission=0,backtest_window=1,min_rrr=1,precision=4,premade_orders=orders,assertions=order_assertions)
+    stats = TestBacktest.start(df_rising)
+    assert initial_balance > TestBacktest.get_balance()
     assert stats['rate'] == 0
     assert stats['trades'] == len(orders)
 

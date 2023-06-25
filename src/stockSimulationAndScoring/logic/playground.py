@@ -5,7 +5,7 @@ from yahoo_fin import stock_info as si
 from alpha_vantage.timeseries import TimeSeries
 import pandas as pd
 from re import IGNORECASE,match
-from src.trydjango.settings import BASE_DIR
+from src.djangoConfigs.settings import BASE_DIR
 from math import floor
 
 # this is used to simulate date input
@@ -24,9 +24,11 @@ from math import floor
 # if delta<=timedelta(days=0):
 #     print('error')
 
-stats=runner(list_of_symbols=['PEP'],profile={"short-term": {"window":390,'interval':'1min','period':7}},
-                end_date=date(2023, 6, 5),precision=4,save_plot=False,simulation=True,return_csv=True)
+stats=runner(list_of_symbols=['PEP','QQQM'],profile={"long-term": {"window":99,'interval':'1day','period':365}},
+                end_date=date(2023, 6, 5),precision=4,save_plot=False,simulation=True,return_csv=False)
 print(stats)
+
+
 
 
 

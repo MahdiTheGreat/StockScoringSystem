@@ -1,4 +1,4 @@
-from pandas import DataFrame,to_numeric
+from pandas import DataFrame,notnull
 from stockSimulationAndScoring.logic.Backtest import ScoringSystemBacktest,ScoringSystem
 from datetime import timedelta, datetime
 from pytz import timezone
@@ -11,7 +11,7 @@ import matplotlib
 matplotlib.use('Agg')
 from stockSimulationAndScoring.logic.data_adaptor import data_api_handler
 import os
-from trydjango.settings import BASE_DIR
+from djangoConfigs.settings import BASE_DIR
 
 import os, shutil
 
@@ -37,6 +37,8 @@ def comment_maker(value, size, tp, sl):
     return comment
 
 def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_csv=True,save_plot=False):
+    image_path=os.path.join(BASE_DIR,'stockSimulationAndScoring/static/img/')
+    folder_emptier(image_path)
     profile_name = list(profile.keys())[0]
     profile = profile[profile_name]
     delta = timedelta(days=profile['period'])
@@ -45,8 +47,8 @@ def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_
     start_date = end_date - delta
     # this is a rather rudimentary way of doing this as we can probably specify timezone in page meta
     current_date = datetime.now(timezone('America/New_York')).date()
+    # here stats is an array because return data is uneven
     stats =[]
-
     for symbol in list_of_symbols:
      price_data=None
      temp_dict = {'symbol': symbol}
@@ -66,26 +68,44 @@ def runner(list_of_symbols, profile, end_date, precision,simulation=True,return_
           backtest = ScoringSystemBacktest( min_rrr=1, backtest_window=profile['window'], balance=10000,
                                            commission=0,
                                            precision=precision)
-          temp_dict= {**temp_dict,**backtest.start(input_data=simulation_data)}
+          temp_stats=backtest.start(input_data=simulation_data)
+          if isinstance(temp_stats,dict):
+              temp_dict = {**temp_dict, **temp_stats}
+
          window_of_data = price_data.iloc[price_data.shape[0] - profile['window']:price_data.shape[0]]
-         value, size, nb, na = ScoringSystem(precision=precision).run(window_of_data)
+         temp_arr=list(ScoringSystem(precision=precision).run(window_of_data))
+         temp_arr=[round(x,precision) for x in temp_arr]
+         value, size, nb, na=list(temp_arr)
          temp_dict['value'] = value
          tp = na if value > 0 else nb
          sl= list({na, nb}-{tp})[0]
-         temp_dict['comment']=comment_maker(value, size, tp, sl)
+         temp_dict['comment']=comment_maker(value=value, size=size,tp=tp,sl=sl)
          if save_plot:
           hlines=[] if value==0 else [tp, sl]
           plot(window_of_data, hlines=dict(hlines=hlines, colors=('g', 'r'), linestyle='-.'),
                type='candle',closefig=True, style='charles',savefig=
-                       os.path.join(BASE_DIR,'stockSimulationAndScoring/static/img/')+symbol + '.png')
+                       image_path+symbol + '.png')
 
      stats.append(temp_dict)
+
     stats = DataFrame(stats)
-    # TODO: perhaps it's better to use a dataclass to store the results in so it's easier to calculate averages of stats in case there are errors in some of the stats
-    # stats = stats[['symbol', 'comment',*list({*stats.columns}-{'symbol', 'comment'})]]
-    # stats.loc[len(stats.index)]=[nan,nan,*list(stats.iloc[:,2:stats.shape[1]].mean(axis=0,skipna=True))]
-    stats = stats.round(decimals=precision)
+    un_averagable_columns=['symbol', 'comment','error']
+    un_averagable_columns = [column for column in un_averagable_columns if column in stats.columns]
+
+    stats = stats[[*un_averagable_columns,*list({*stats.columns}-
+                         {*un_averagable_columns})]]
+    mean_row=stats.iloc[:,len(un_averagable_columns):stats.shape[1]].mean(axis=0,skipna=True).round(decimals=precision)
+
     if return_csv:
+     nan_row = [nan for i in range(len(un_averagable_columns))]
+     stats.loc[len(stats.index)] = [*nan_row, *list(mean_row)]
      stats.to_csv(profile_name + '.csv')
      return stats
-    else:return stats.to_dict('records')
+
+    else:
+        mean_row_dict=mean_row.to_dict()
+        mean_row_dict={'mean '+k:mean_row_dict[k] for k in mean_row_dict.keys()}
+        stat_dicts_list=stats.to_dict(orient='records')
+        stat_dicts_list.append(mean_row_dict)
+        # the below answer is because the returned stats could have uneven rows
+        return [{k:v for k,v in m.items() if notnull(v)} for m in stat_dicts_list]

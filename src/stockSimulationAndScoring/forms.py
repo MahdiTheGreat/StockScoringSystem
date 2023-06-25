@@ -2,7 +2,7 @@ from django import forms
 from datetime import datetime,timedelta
 from pytz import timezone
 import pickle as pick
-from trydjango.settings import BASE_DIR
+from djangoConfigs.settings import BASE_DIR
 import os
 
 
