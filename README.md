@@ -3,7 +3,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11-blue.svg)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-4.2+-success.svg)](https://www.djangoproject.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
 [![Quantitative Finance](https://img.shields.io/badge/Domain-Quantitative%20Finance-darkgreen.svg)](#empirical-evaluation--benchmark-results)
 
 An end-to-end quantitative trading and stock scoring platform that removes subjective human bias from technical analysis. The system autonomously discovers dynamic price support and resistance levels using **Fuzzy C-Means (FCM) soft clustering**, evaluates historical significance through **recency-weighted line valuation**, and infers breakout/rebound trading actions via a **Mamdanian Fuzzy Inference System (FIS)**. It incorporates a **pessimistic backtesting engine** designed to prevent look-ahead bias and optimistic execution anomalies, paired with a full-stack **Django** web dashboard for real-time visualization and parameter tuning.
@@ -447,4 +447,14 @@ print(results)
 ---
 
 ## License
-Distributed under the MIT License. See [LICENSE](LICENSE) for more details.
+Distributed under the **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** License.
+
+You are free to:
+- **Share** — copy and redistribute the material in any medium or format
+- **Adapt** — remix, transform, and build upon the material
+
+Under the following terms:
+- **Attribution** — You must give appropriate credit, provide a link to the license, and indicate if changes were made.
+- **NonCommercial** — You may **not** use the material for commercial or for-profit purposes.
+
+See the [LICENSE](LICENSE) file for the complete legal text.
